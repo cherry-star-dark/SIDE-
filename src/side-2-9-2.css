@@ -1,0 +1,322 @@
+/* SIDE 2.9.2 | Corrección de layout de escritorio, navegación y consistencia visual. */
+:root {
+  --side292-bg: #0b1727;
+  --side292-surface: #10243a;
+  --side292-surface-raised: #142b43;
+  --side292-surface-soft: #0d2033;
+  --side292-border: rgba(117, 164, 190, .24);
+  --side292-text: #edf7ff;
+  --side292-muted: #9bb1c3;
+  --side292-cyan: #20c5d9;
+  --side292-cyan-soft: rgba(32, 197, 217, .14);
+  --side292-shadow: 0 12px 30px rgba(0, 0, 0, .16);
+  --side292-radius: 15px;
+}
+
+html, body { max-width: 100%; overflow-x: hidden; }
+.side-v16-shell.side-v16-authenticated {
+  width: min(100%, 1920px);
+  max-width: 1920px;
+  min-height: 100vh;
+  padding: 16px clamp(14px, 1.4vw, 24px) 26px;
+  color: var(--side292-text);
+  overflow-x: clip;
+}
+.side-v16-shell.side-v16-authenticated > header {
+  min-height: 76px;
+  margin: 0 0 14px;
+  padding: 10px 16px;
+  border: 1px solid var(--side292-border);
+  border-radius: 16px;
+  background: rgba(14, 32, 51, .96);
+  box-shadow: var(--side292-shadow);
+}
+
+/* La cuadrícula responde al estado del menú: ancho completo, compacta u oculta. */
+.side-v16-shell.side-v16-authenticated .side-workspace-layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(260px, 310px) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+  min-height: calc(100vh - 112px);
+  transition: grid-template-columns .24s ease;
+}
+.side-v16-shell.side-v16-authenticated .side-workspace-content {
+  grid-column: auto;
+  min-width: 0;
+  padding: 0 0 22px 20px;
+  overflow-wrap: anywhere;
+  transition: padding .24s ease;
+}
+.side-workspace-layout:has(.side-menu-shell[data-desktop-mode="compact"]) {
+  grid-template-columns: 82px minmax(0, 1fr) !important;
+}
+.side-workspace-layout:has(.side-menu-shell[data-desktop-mode="hidden"]) {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+/* Menú expandido: altura controlada y lista con su propio desplazamiento. */
+.side-menu-desktop {
+  width: 100%;
+  min-width: 0;
+  height: calc(100vh - 132px);
+  min-height: 390px;
+  max-height: none;
+  gap: 13px;
+  padding: 16px 13px 13px;
+  overflow: hidden;
+  border: 1px solid var(--side292-border);
+  border-radius: 17px;
+  background: linear-gradient(180deg, #10243a 0%, #0b1b2d 100%);
+  box-shadow: var(--side292-shadow);
+}
+.side-menu-desktop .side-menu-list {
+  width: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #36556e transparent;
+  scroll-behavior: smooth;
+}
+.side-menu-desktop .side-menu-item {
+  min-width: 0;
+  min-height: 44px;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  color: #b6c9d8;
+  font-size: 12px;
+  line-height: 1.35;
+  transition: background .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
+}
+.side-menu-desktop .side-menu-item > svg { flex: 0 0 18px; color: #63bfd0; }
+.side-menu-desktop .side-menu-item-label { min-width: 0; overflow-wrap: anywhere; }
+.side-menu-desktop .side-menu-item:hover:not(:disabled) {
+  color: #f2fbff;
+  border-color: rgba(32, 197, 217, .24);
+  background: rgba(32, 197, 217, .09);
+  transform: translateX(2px);
+}
+.side-menu-desktop .side-menu-item.active {
+  color: #f1fcff;
+  border-color: rgba(32, 197, 217, .42);
+  background: linear-gradient(105deg, rgba(15, 128, 153, .34), rgba(17, 55, 77, .48));
+  box-shadow: inset 3px 0 0 var(--side292-cyan);
+}
+.side-menu-desktop .side-menu-item.active > svg { color: #67e1eb; }
+.side-menu-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  overflow: hidden;
+  border: 1px solid rgba(32, 197, 217, .25);
+  border-radius: 11px;
+  background: linear-gradient(145deg, #0c3850, #102b42);
+}
+.side-menu-brand-mark img {
+  display: block;
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .22));
+}
+.side-menu-desktop-controls { flex: 0 0 auto; }
+.side-menu-control {
+  width: 35px;
+  height: 35px;
+  border: 1px solid rgba(137, 175, 198, .26);
+  border-radius: 9px;
+  background: #132b41;
+  color: #c8e0eb;
+}
+.side-menu-control:hover { color: #fff; border-color: var(--side292-cyan); background: #17445b; }
+.side-menu-open-current {
+  display: grid;
+  gap: 6px;
+  padding: 11px 12px;
+  border: 1px solid rgba(32, 197, 217, .28);
+  border-radius: 11px;
+  background: linear-gradient(110deg, rgba(10, 125, 149, .2), rgba(16, 39, 60, .82));
+}
+.side-menu-open-current-label { color: #72dce8; font-size: 9px; font-weight: 850; letter-spacing: .15em; }
+.side-menu-open-current-value { display: flex; align-items: center; justify-content: space-between; gap: 9px; min-width: 0; }
+.side-menu-open-current-value strong { min-width: 0; color: #f1fbff; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+.side-menu-open-current-badge { flex: 0 0 auto; padding: 3px 6px; border: 1px solid rgba(63, 213, 228, .35); border-radius: 999px; background: rgba(17, 145, 163, .2); color: #8cebf2; font-size: 8px; font-weight: 850; letter-spacing: .06em; }
+.side-menu-drawer-foot { padding-top: 11px; }
+
+/* Compacta: se conserva la columna; solo cambian los elementos internos. */
+.side-menu-shell[data-desktop-mode="compact"] .side-menu-desktop {
+  align-items: center;
+  gap: 11px;
+  padding: 12px 7px;
+}
+.side-menu-shell[data-desktop-mode="compact"] .side-menu-drawer-head {
+  width: 100%;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 0 10px;
+}
+.side-menu-shell[data-desktop-mode="compact"] .side-menu-brand { justify-content: center; }
+.side-menu-shell[data-desktop-mode="compact"] .side-menu-brand-mark { width: 42px; height: 42px; }
+.side-menu-shell[data-desktop-mode="compact"] .side-menu-brand-copy,
+.side-menu-shell[data-desktop-mode="compact"] .side-menu-open-current,
+.side-menu-shell[data-desktop-mode="compact"] .side-menu-drawer-foot span,
+.side-menu-shell[data-desktop-mode="compact"] .side-menu-item-label,
+.side-menu-shell[data-desktop-mode="compact"] .side-menu-item-current { display: none !important; }
+.side-menu-shell[data-desktop-mode="compact"] .side-menu-desktop-controls { width: 100%; flex-direction: column; justify-content: center; gap: 6px; }
+.side-menu-shell[data-desktop-mode="compact"] .side-menu-list { width: 100%; }
+.side-menu-shell[data-desktop-mode="compact"] .side-menu-item { justify-content: center; width: 100%; min-height: 43px; padding: 9px 6px; }
+.side-menu-shell[data-desktop-mode="compact"] .side-menu-item > svg { width: 19px; height: 19px; }
+.side-menu-shell[data-desktop-mode="compact"] .side-menu-drawer-foot { width: 100%; justify-items: center; padding-top: 10px; }
+.side-menu-shell[data-desktop-mode="compact"] .side-menu-drawer-foot b { font-size: 9px; }
+
+/* Oculto: retirar de verdad el aside del flujo visual, no dejar una franja de 30 px. */
+.side-menu-shell[data-desktop-mode="hidden"] {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  z-index: 1400 !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+}
+.side-menu-shell[data-desktop-mode="hidden"] .side-menu-desktop { display: none !important; visibility: hidden !important; pointer-events: none !important; }
+.side-menu-shell[data-desktop-mode="hidden"] .side-menu-reopen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1401;
+  display: inline-flex !important;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid rgba(61, 198, 216, .42);
+  border-radius: 10px;
+  background: linear-gradient(145deg, #15354d, #0d2439);
+  color: #e7fbff;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .2);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.side-menu-shell[data-desktop-mode="hidden"] .side-menu-reopen:hover { border-color: var(--side292-cyan); background: #17445b; }
+.side-workspace-layout:has(.side-menu-shell[data-desktop-mode="hidden"]) .side-workspace-content {
+  grid-column: 1 / -1 !important;
+  min-width: 0;
+  padding: 54px 0 22px !important;
+}
+
+/* Ajustes de unidad visual para módulos existentes, sin tocar su lógica. */
+.side-v16-shell.side-v16-authenticated :is(.card, .module-page-head, .side-app-overview, .side26-panel, .side290-panel, .op284-panel, .side-admin-panel, .accounting-panel, .budget-panel) {
+  border-color: var(--side292-border);
+  border-radius: var(--side292-radius);
+  box-shadow: var(--side292-shadow);
+}
+.side-v16-shell.side-v16-authenticated :is(.card, .module-page-head, .side-app-overview, .side26-panel, .side290-panel, .op284-panel, .side-admin-panel, .accounting-panel, .budget-panel) h1,
+.side-v16-shell.side-v16-authenticated :is(.card, .module-page-head, .side-app-overview, .side26-panel, .side290-panel, .op284-panel, .side-admin-panel, .accounting-panel, .budget-panel) h2,
+.side-v16-shell.side-v16-authenticated :is(.card, .module-page-head, .side-app-overview, .side26-panel, .side290-panel, .op284-panel, .side-admin-panel, .accounting-panel, .budget-panel) h3 { color: var(--side292-text); }
+.side-v16-shell.side-v16-authenticated :is(.side-admin-table, .accounting-table, .budget-table, .op284-table) { border-color: var(--side292-border); }
+.side-v16-shell.side-v16-authenticated :is(.side-admin-table, .accounting-table, .budget-table, .op284-table) th {
+  color: #a9c1d2;
+  background: #132a40;
+  border-bottom-color: var(--side292-border);
+}
+.side-v16-shell.side-v16-authenticated :is(.side-admin-table, .accounting-table, .budget-table, .op284-table) td {
+  color: #d2e1eb;
+  border-bottom-color: rgba(117, 164, 190, .16);
+}
+.side-v16-shell.side-v16-authenticated :is(.side-admin-table, .accounting-table, .budget-table, .op284-table) tbody tr:hover { background: rgba(32, 197, 217, .055); }
+.side-v16-shell.side-v16-authenticated :is(.muted, .accounting-form-hint, .side-admin-footnote) { color: var(--side292-muted); }
+.side-v16-shell.side-v16-authenticated :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { color-scheme: dark; }
+
+/* Escritorio Electron: estas reglas van después de los estilos heredados 2.8.3. */
+html.side-electron-layout .side-v16-shell.side-v16-authenticated .side-workspace-layout {
+  display: grid !important;
+  grid-template-columns: minmax(260px, 310px) minmax(0, 1fr) !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  min-height: calc(100vh - 112px) !important;
+}
+html.side-electron-layout .side-v16-shell.side-v16-authenticated .side-workspace-layout:has(.side-menu-shell[data-desktop-mode="compact"]) {
+  grid-template-columns: 82px minmax(0, 1fr) !important;
+}
+html.side-electron-layout .side-v16-shell.side-v16-authenticated .side-workspace-layout:has(.side-menu-shell[data-desktop-mode="hidden"]) {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+html.side-electron-layout .side-v16-shell.side-v16-authenticated .side-menu-shell {
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  z-index: 20 !important;
+}
+html.side-electron-layout .side-v16-shell.side-v16-authenticated .side-menu-shell .side-menu-desktop {
+  display: flex !important;
+  position: sticky !important;
+  top: 14px !important;
+  width: 100% !important;
+  height: calc(100vh - 132px) !important;
+  min-height: 390px !important;
+  max-height: none !important;
+}
+html.side-electron-layout .side-v16-shell.side-v16-authenticated .side-menu-shell[data-desktop-mode="hidden"] {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+}
+html.side-electron-layout .side-v16-shell.side-v16-authenticated .side-workspace-layout .side-menu-shell[data-desktop-mode="hidden"] .side-menu-desktop {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+html.side-electron-layout .side-v16-shell.side-v16-authenticated .side-menu-shell[data-desktop-mode="hidden"] .side-menu-reopen {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  display: inline-flex !important;
+  pointer-events: auto !important;
+}
+html.side-electron-layout .side-v16-shell.side-v16-authenticated .side-menu-mobile { display: none !important; }
+html.side-electron-layout .side-v16-shell.side-v16-authenticated .side-workspace-content {
+  display: block !important;
+  min-width: 0 !important;
+  padding: 0 0 22px 20px !important;
+  overflow: visible !important;
+}
+html.side-electron-layout .side-v16-shell.side-v16-authenticated .side-workspace-layout:has(.side-menu-shell[data-desktop-mode="hidden"]) .side-workspace-content {
+  grid-column: 1 / -1 !important;
+  padding: 54px 0 22px !important;
+}
+
+@media (max-width: 900px) {
+  html:not(.side-electron-layout) .side-workspace-layout { display: block; min-height: 0; }
+  html:not(.side-electron-layout) .side-menu-reopen { display: none !important; }
+}
+@media (max-width: 640px) {
+  .side-v16-shell.side-v16-authenticated > header { min-height: 64px; padding: 8px 10px; }
+  .side-v16-shell.side-v16-authenticated .side-workspace-content { padding-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .side-v16-shell.side-v16-authenticated .side-workspace-layout,
+  .side-v16-shell.side-v16-authenticated .side-workspace-content,
+  .side-menu-desktop .side-menu-item,
+  .side-menu-control { transition: none !important; scroll-behavior: auto !important; }
+}

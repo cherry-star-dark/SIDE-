@@ -1,0 +1,26 @@
+/* SIDE 1.1 · panel de analítica ejecutiva ampliada */
+.advanced-charts-grid { margin-top: 0; }
+.advanced-chart-card { min-height: 260px; }
+.advanced-chart-subtitle { margin: -8px 0 18px; color: #7a8da1; font-size: 11px; line-height: 1.55; }
+.advanced-bar-list { display: grid; gap: 17px; padding: 7px 0 3px; }
+.advanced-bar-row { display: grid; gap: 7px; }
+.advanced-bar-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: #536b83; font-size: 11px; }
+.advanced-bar-heading span { min-width: 0; overflow-wrap: anywhere; }
+.advanced-bar-heading b { flex: 0 0 auto; color: var(--side-ink); font-size: 11px; font-weight: 800; text-align: right; }
+.advanced-bar-track { height: 11px; overflow: hidden; border-radius: 30px; background: #eaf0f5; box-shadow: inset 0 1px 2px rgba(16,47,75,.06); }
+.advanced-bar-track i { display: block; min-width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #0d86a6 0%, #16bfd0 66%, #e9a72e 100%); transition: width .35s ease; }
+.advanced-balance { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 20px; padding: 13px 15px; border: 1px solid #cfe9ed; border-radius: 11px; background: #f0fafb; }
+.advanced-balance span { color: #5f778d; font-size: 10px; font-weight: 700; }
+.advanced-balance b { color: #087f79; font-size: 17px; font-weight: 850; }
+.advanced-balance.is-negative { border-color: #f0d7bd; background: #fff8f0; }
+.advanced-balance.is-negative b { color: #a75b27; }
+.advanced-empty { min-height: 146px; }
+.advanced-resource-card .section-title { margin-bottom: 17px; }
+.resource-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+.resource-kpis > div { display: grid; gap: 6px; min-width: 0; padding: 14px; border: 1px solid #e2eaf1; border-radius: 11px; background: #f9fbfd; }
+.resource-kpis span { color: #74879a; font-size: 10px; font-weight: 700; line-height: 1.45; }
+.resource-kpis b { color: var(--side-ink); font-size: 23px; font-weight: 850; }
+.advanced-resource-card .chart-source { display: flex; align-items: flex-start; gap: 6px; }
+.advanced-resource-card .chart-source svg { flex: 0 0 auto; color: var(--side-cyan-deep); }
+@media (max-width: 820px) { .advanced-charts-grid { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .advanced-bar-heading { align-items: flex-start; flex-direction: column; gap: 3px; } .resource-kpis b { font-size: 20px; } }

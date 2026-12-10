@@ -1,0 +1,4 @@
+project_id = "side"
+
+[functions.side-27-send-department-invitation]
+verify_jwt = true
