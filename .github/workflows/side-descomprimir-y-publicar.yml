@@ -1,4 +1,4 @@
-name: SIDE 4.0.0 | compilar Windows y publicar Release
+name: SIDE 4.0.0 | extraer ZIP, actualizar raíz y publicar Windows
 
 on:
   workflow_dispatch:
@@ -7,22 +7,59 @@ permissions:
   contents: write
 
 concurrency:
-  group: side-4-0-0-release-${{ github.ref }}
+  group: side-4-0-0-extract-build-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build-windows:
     if: github.ref_type == 'branch'
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     defaults:
       run:
         shell: pwsh
     steps:
-      - name: Descargar código SIDE 4.0.0
+      - name: Descargar repositorio
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Extraer ZIP SIDE 4.0.0 en la raíz ANTES de validar
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = $env:GITHUB_WORKSPACE
+          $archive = Join-Path $root 'SIDE_4_0_0_CODIGO_COMPLETO_RAIZ.zip'
+          if (-not (Test-Path -LiteralPath $archive -PathType Leaf)) {
+            throw "No se encontró '$archive'. Sube SIDE_4_0_0_CODIGO_COMPLETO_RAIZ.zip a la raíz del repositorio."
+          }
+
+          $staging = Join-Path $env:RUNNER_TEMP 'SIDE_4_0_0_UNPACKED'
+          if (Test-Path -LiteralPath $staging) {
+            Remove-Item -LiteralPath $staging -Recurse -Force
+          }
+          New-Item -ItemType Directory -Path $staging -Force | Out-Null
+          Expand-Archive -LiteralPath $archive -DestinationPath $staging -Force
+
+          if (-not (Test-Path -LiteralPath (Join-Path $staging 'package.json') -PathType Leaf)) {
+            $found = Get-ChildItem -LiteralPath $staging -Filter 'package.json' -File -Recurse | Select-Object -First 1
+            if ($null -eq $found) {
+              throw 'El ZIP no contiene package.json. No se modificó la raíz del repositorio.'
+            }
+            throw "El ZIP trae una carpeta contenedora ('$($found.DirectoryName)'). Se esperaba package.json directamente en la raíz del ZIP."
+          }
+
+          # Copia archivos normales y ocultos (incluidos .github y .gitignore).
+          # Robocopy código 0-7 = éxito; 8 o más = error.
+          & robocopy $staging $root /E /R:2 /W:2 /NFL /NDL /NJH /NJS /NP
+          $copyExit = $LASTEXITCODE
+          if ($copyExit -ge 8) {
+            throw "Falló la copia del ZIP a la raíz. Código Robocopy: $copyExit."
+          }
+
+          Write-Host "ZIP extraído en raíz. Código Robocopy: $copyExit"
+          Write-Host 'La validación de versiones se ejecutará ahora sobre los archivos recién extraídos.'
+          $global:LASTEXITCODE = 0
+          exit 0
 
       - name: Configurar Node.js 22
         uses: actions/setup-node@v4
@@ -30,14 +67,15 @@ jobs:
           node-version: '22'
           cache: npm
 
-      - name: Validar versión y módulos 4.0.0
+      - name: Validar versión 4.0.0 y módulos después de extraer
         run: |
+          $ErrorActionPreference = 'Stop'
           Set-Location $env:GITHUB_WORKSPACE
-          Write-Host "Commit compilado: $env:GITHUB_SHA"
+          Write-Host "Commit inicial: $env:GITHUB_SHA"
           $package = Get-Content 'package.json' -Raw | ConvertFrom-Json
           $lock = Get-Content 'package-lock.json' -Raw | ConvertFrom-Json -AsHashtable
           if ([string]$package.version -ne '4.0.0' -or [string]$lock.version -ne '4.0.0' -or [string]$lock.packages[''].version -ne '4.0.0') {
-            throw "La versión debe ser 4.0.0. package.json=$($package.version); package-lock=$($lock.version); raíz-lock=$($lock.packages[''].version)."
+            throw "La versión debe ser 4.0.0 DESPUÉS de extraer el ZIP. package.json=$($package.version); package-lock=$($lock.version); raíz-lock=$($lock.packages[''].version)."
           }
           $required = @(
             'src/modules/BusinessGrowthSuite400.tsx',
@@ -54,9 +92,32 @@ jobs:
           $module = Get-Content 'src/modules/BusinessGrowthSuite400.tsx' -Raw
           $migration = Get-Content 'supabase/migrations/202612100002_side_4_0_0_growth_suite.sql' -Raw
           if (-not $main.Contains('BusinessGrowthSuite400') -or -not $nav.Contains("id: 'growth'") -or -not $module.Contains('side_400_workspace_records') -or -not $migration.Contains('side_40_guard_workspace_record')) {
-            throw 'No se encontraron todas las integraciones de SIDE 4.0.0.'
+            throw 'No se encontraron todas las integraciones esperadas de SIDE 4.0.0.'
           }
-          Write-Host 'Código fuente SIDE 4.0.0 validado.'
+          Write-Host 'Código y módulos SIDE 4.0.0 validados después de descomprimir.'
+
+      - name: Guardar el código 4.0.0 actualizado en GitHub
+        id: commit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-Location $env:GITHUB_WORKSPACE
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          $changes = git status --porcelain
+          if (-not [string]::IsNullOrWhiteSpace(($changes -join ''))) {
+            git commit -m 'Actualizar SIDE a 4.0.0 desde ZIP'
+            if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear el commit de SIDE 4.0.0.' }
+            git push origin "HEAD:$env:GITHUB_REF_NAME"
+            if ($LASTEXITCODE -ne 0) { throw 'No se pudieron guardar los archivos 4.0.0 en la rama de GitHub.' }
+          } else {
+            Write-Host 'La raíz ya contiene exactamente el código extraído; no se necesita un commit adicional.'
+          }
+          $buildCommit = (git rev-parse HEAD).Trim()
+          "commit=$buildCommit" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Commit que se compilará: $buildCommit"
 
       - name: Instalar dependencias
         run: |
@@ -85,15 +146,15 @@ jobs:
           $destination = Join-Path $outputDir 'SIDE-Setup-4.0.0.exe'
           Copy-Item -LiteralPath $installer.FullName -Destination $destination -Force
           $hash = (Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash
-          $report = @(
+          @(
             'SIDE 4.0.0 — INFORME DEL INSTALADOR',
+            "Commit: ${{ steps.commit.outputs.commit }}",
             "Fecha UTC: $([DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm:ss'))",
             'Archivo: SIDE-Setup-4.0.0.exe',
             "Bytes: $((Get-Item -LiteralPath $destination).Length)",
             "SHA-256: $hash",
-            'Firma Authenticode: no verificada por este flujo; revisar las propiedades del archivo si se requiere firma de editor.'
-          )
-          $report | Set-Content -LiteralPath (Join-Path $outputDir 'SIDE-VERIFICACION-INSTALADOR.txt') -Encoding UTF8
+            'Firma Authenticode: no verificada por este flujo.'
+          ) | Set-Content -LiteralPath (Join-Path $outputDir 'SIDE-VERIFICACION-INSTALADOR.txt') -Encoding UTF8
           "sha256=$hash" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Host "Instalador listo. SHA-256: $hash"
 
@@ -102,26 +163,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           SIDE_SHA256: ${{ steps.installer.outputs.sha256 }}
+          BUILD_COMMIT: ${{ steps.commit.outputs.commit }}
         run: |
+          $ErrorActionPreference = 'Stop'
           $exe = Join-Path $env:GITHUB_WORKSPACE '_side-release/SIDE-Setup-4.0.0.exe'
           $report = Join-Path $env:GITHUB_WORKSPACE '_side-release/SIDE-VERIFICACION-INSTALADOR.txt'
           foreach ($file in @($exe, $report)) {
             if (-not (Test-Path -LiteralPath $file)) { throw "No existe el archivo que se publicará: $file" }
           }
           $tag = "side-4.0.0-build-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
-          $notes = @"
-          SIDE 4.0.0 para Windows.
-
-          Incluye Centro de Crecimiento e Inteligencia Empresarial: entornos simulados,
-          marketing, CRM, recursos, reglas documentadas, diagnósticos, capacitación y resúmenes.
-
-          Los nuevos módulos requieren aplicar la migración 4.0.0 en Supabase antes de usarlos.
-          SHA-256: $env:SIDE_SHA256
-          Commit: $env:GITHUB_SHA
-          "@
-          gh release create $tag $exe $report --repo $env:GH_REPO --title "SIDE 4.0.0 para Windows ($env:GITHUB_RUN_NUMBER)" --notes $notes --target $env:GITHUB_SHA --prerelease
+          $notes = @(
+            'SIDE 4.0.0 para Windows.',
+            '',
+            'Incluye el Centro de Crecimiento e Inteligencia Empresarial.',
+            'La migración 4.0.0 de Supabase debe aplicarse antes de utilizar los nuevos módulos.',
+            '',
+            "SHA-256: $env:SIDE_SHA256",
+            "Commit compilado: $env:BUILD_COMMIT"
+          ) -join [Environment]::NewLine
+          gh release create $tag $exe $report --repo $env:GH_REPO --title "SIDE 4.0.0 para Windows ($env:GITHUB_RUN_NUMBER)" --notes $notes --target $env:BUILD_COMMIT --prerelease
           if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear la GitHub Release o cargar sus archivos.' }
           $url = gh release view $tag --repo $env:GH_REPO --json url --jq .url
           if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($url)) { throw 'No se pudo verificar la URL de la Release.' }
-          "### SIDE 4.0.0 publicado`n`nRelease: $url`n`nSHA-256: $env:SIDE_SHA256" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "### SIDE 4.0.0 publicado`n`nRelease: $url`n`nSHA-256: $env:SIDE_SHA256`n`nCommit: $env:BUILD_COMMIT" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           Write-Host "Release publicada: $url"
