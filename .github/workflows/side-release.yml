@@ -33,10 +33,13 @@ jobs:
       - name: Validar versión y archivos de licencia
         run: |
           Set-Location $env:GITHUB_WORKSPACE
+          Write-Host "Commit compilado: $env:GITHUB_SHA"
+          Write-Host "Raíz del repositorio: $env:GITHUB_WORKSPACE"
+          if (-not (Test-Path -LiteralPath 'package.json')) { throw 'No existe package.json en la raíz. Descomprime el contenido del ZIP directamente en la raíz del repositorio; no dejes SIDE_3_1_2 como subcarpeta.' }
           $package = Get-Content 'package.json' -Raw | ConvertFrom-Json
           $lock = Get-Content 'package-lock.json' -Raw | ConvertFrom-Json -AsHashtable
           if ([string]$package.version -ne '3.1.2' -or [string]$lock.version -ne '3.1.2' -or [string]$lock.packages[''].version -ne '3.1.2') {
-            throw "La versión debe ser 3.1.2. package.json=$($package.version); package-lock=$($lock.version); raíz-lock=$($lock.packages[''].version)."
+            throw "La versión debe ser 3.1.2 en el commit $env:GITHUB_SHA. En la raíz actual: package.json=$($package.version); package-lock=$($lock.version); raíz-lock=$($lock.packages[''].version). Reemplaza los archivos de la raíz por el contenido del ZIP SIDE 3.1.2; no basta con subir la carpeta anidada."
           }
           $required = @(
             'src/lib/supabase-config.json',
