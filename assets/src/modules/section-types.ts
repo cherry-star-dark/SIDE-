@@ -1,0 +1,34 @@
+export type WorkspaceSection =
+  | 'home'
+  | 'companies'
+  | 'management'
+  | 'analytics'
+  | 'budget'
+  | 'accounting'
+  | 'planning'
+  | 'master'
+  | 'data'
+  | 'decisions'
+  | 'licenses'
+  | 'superadmin'
+  | 'policies'
+  | 'account'
+  | 'departments';
+
+export const SECTION_LABELS: Record<WorkspaceSection, string> = {
+  home: 'Inicio',
+  companies: 'Empresas y recursos',
+  departments: 'Departamentos, usuarios y permisos',
+  management: 'Objetivos y problemas',
+  analytics: 'Indicadores y análisis',
+  budget: 'Control presupuestario',
+  accounting: 'Contabilidad y finanzas',
+  planning: 'Planes de negocio y administración',
+  master: 'Presupuesto maestro',
+  data: 'Datos y control',
+  decisions: 'Centro de decisiones',
+  licenses: 'Licencias, pagos y activación',
+  superadmin: 'Centro de control Super Admin',
+  policies: 'Políticas, términos y condiciones',
+  account: 'Mi cuenta y seguridad',
+};

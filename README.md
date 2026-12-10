@@ -1,59 +1,42 @@
-# SIDE 3.1.1
+# SIDE 3.1.2
 
-SIDE es una plataforma empresarial integral para Windows. Esta entrega conserva el código y los módulos de la fuente SIDE 3.0.0 compartida, e integra las mejoras de licencias empresariales 3.1.0 y la separación entre licencias de prueba y comerciales 3.1.1.
+SIDE es una plataforma empresarial para Windows. Esta entrega conserva las mejoras de licencias empresariales 3.1.0 y la separación de licencias de prueba y comerciales 3.1.1, y amplía las descripciones y beneficios visibles de cada plan.
 
-## Novedades 3.1.0 y 3.1.1
+## Novedades 3.1.2
 
-- Cuatro niveles empresariales: Pequeña, Mediana, Grande y Multinacional.
-- Matriz de precios por tamaño empresarial y duración de contratación.
-- Beneficios y límites informativos visibles en el Centro de Licencias.
-- Modalidad separada: `trial` o `commercial`.
-- Tamaño empresarial separado: `small`, `medium`, `large` o `multinational`.
-- Estado de suscripción independiente: activa, programada, vencida, suspendida o cancelada.
-- Emisión de licencias de prueba desde Super Admin, con posibilidad de probar un nivel o emitir una prueba general.
-- Las dos solicitudes SIDE-GRANT identificadas para esta instancia se clasifican como pruebas generales sin cambiar sus importes, folios, estados, fechas ni tokens.
+- Descripciones comerciales ampliadas para Pequeña, Mediana, Grande y Multinacional.
+- Beneficios explicados por tamaño y perfil de empresa recomendado.
+- Sección de herramientas base incluidas en todos los planes.
+- Comparación rápida de capacidades publicada por nivel.
+- Detalle de beneficios consultable desde Super Admin.
+- Migración SQL 3.1.2 para actualizar el catálogo existente sin alterar precios o licencias.
 
-## Importante sobre límites
+## Niveles y límites
 
-El límite de colaboradores por nivel se valida en Supabase. Los topes comerciales de departamentos, proyectos, sucursales y almacenamiento se muestran como capacidades propuestas; no todos tienen todavía una restricción de servidor. No se deben comunicar como bloqueos técnicos ya implementados.
+Los cuatro tamaños siguen siendo Pequeña, Mediana, Grande y Multinacional. El límite de colaboradores es validado en Supabase. Los topes de departamentos, proyectos, sucursales y almacenamiento se presentan como capacidades comerciales; todavía requieren controles de servidor específicos para convertirse en restricciones técnicas.
 
-## Configuración de Supabase
+Los módulos base de SIDE dependen del rol y permisos de cada usuario. No se presentan como funciones exclusivas de un tamaño cuando la aplicación no aplica ese bloqueo. Los servicios especiales de Multinacional, como integraciones o niveles de soporte, se acuerdan y cotizan por separado.
 
-SIDE lee la configuración publicable desde `src/lib/supabase-config.json`:
+## Modalidad de licencia
 
-- `url`: URL del proyecto Supabase.
-- `publishableKey`: clave publicable (`sb_publishable_...`).
-- `authRedirectUrl`: normalmente `side://auth/callback` para la aplicación Windows.
+Se conserva la separación entre `trial` (prueba) y `commercial` (comercial), independiente del tamaño empresarial y del estado de la suscripción. Las licencias de prueba identificadas anteriormente permanecen como pruebas generales, sin nivel empresarial asignado.
 
-No colocar claves `service_role`, `sb_secret`, contraseñas ni secretos de Edge Functions en el cliente. Los secretos privados se configuran en Supabase, nunca en el código frontend.
+## Configuración Supabase
 
-## Base de datos
+SIDE lee la configuración publicable desde `src/lib/supabase-config.json`: URL, clave publicable y URL de retorno de autenticación. Nunca colocar claves `service_role`, `sb_secret`, contraseñas ni secretos privados en el cliente.
 
-Las migraciones de 3.1.0 y 3.1.1 están en `supabase/migrations/` y se incluyen también los scripts de comprobación `SIDE_3_1_0_PRECHECK.sql`, `SIDE_3_1_0_VERIFY.sql`, `SIDE_3_1_1_PRECHECK.sql` y `SIDE_3_1_1_VERIFY.sql`.
+## Migraciones
 
-**Para la instancia Supabase que ya actualizaste, no vuelvas a ejecutar las migraciones 3.1.0 ni 3.1.1.** Los scripts se conservan en el repositorio como historial y referencia. El workflow de GitHub no ejecuta SQL.
+El proyecto conserva las migraciones 3.1.0, 3.1.1 y 3.1.2. Para la instancia que ya aplicó 3.1.0 y 3.1.1, ejecutar únicamente `SIDE_3_1_2_MIGRACION_SUPABASE.sql`, previa comprobación con PRECHECK y posterior revisión con VERIFY. Esta migración actualiza solo descripciones y beneficios del catálogo.
 
-## Desarrollo y compilación local
+## Compilación
 
 Requiere Node.js 22:
 
 ```bash
 npm ci
-npm run dev
 npm run build
 npm run desktop:build
 ```
 
-El instalador Windows se genera en `release/`.
-
-## GitHub Actions y Releases
-
-El flujo `.github/workflows/side-release.yml` se ejecuta manualmente desde Actions (`workflow_dispatch`). Compila SIDE en `windows-latest`, verifica el `.exe`, calcula SHA-256 y publica el instalador y un informe en una GitHub Release marcada como pre-lanzamiento.
-
-Este flujo **no utiliza `actions/upload-artifact`**, por lo que no consume la cuota de artefactos de Actions. Las Releases sí están sujetas a las políticas y límites de almacenamiento de GitHub. Para publicar, el workflow requiere permiso `contents: write`.
-
-La firma Authenticode es opcional. Sin un certificado configurado, se genera un instalador sin firma. Para firma, se pueden configurar los secretos `WIN_CSC_LINK` y `WIN_CSC_KEY_PASSWORD` o `CSC_LINK` y `CSC_KEY_PASSWORD`.
-
-## Módulos base SIDE 3.0.0
-
-La plataforma conserva los módulos incorporados en SIDE 3.0.0: seguridad empresarial, respaldos lógicos parciales, importación CSV/XLSX con vista previa y staging, portal externo, inventarios y movimientos, objetivos empresariales, configuración por organización y Centro de Salud de SIDE.
+El instalador se genera en `release/`. El workflow `.github/workflows/side-release.yml` compila Windows y publica el instalador e informe SHA-256 directamente en GitHub Releases; no utiliza `actions/upload-artifact`.

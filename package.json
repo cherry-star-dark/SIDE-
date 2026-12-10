@@ -1,9 +1,9 @@
 {
   "name": "side-enterprise-platform",
   "productName": "SIDE",
-  "version": "3.1.1",
+  "version": "3.1.2",
   "private": true,
-  "description": "SIDE 3.1.1: licencias separadas por modalidad de prueba/comercial y tamaño empresarial.",
+  "description": "SIDE 3.1.2: planes empresariales con descripciones ampliadas, beneficios y comparativo de capacidades.",
   "type": "module",
   "main": "desktop/main.cjs",
   "scripts": {

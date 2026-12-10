@@ -1,0 +1,199 @@
+/* SIDE 2.5 — capa visual compartida y correcciones responsive */
+.side-v16-shell {
+  /* Alias comunes para que los módulos compartan los mismos tokens. */
+  --line: var(--v16-line);
+  --panel: var(--v16-panel);
+  --panel-raised: var(--v16-panel-raised);
+  --panel-soft: var(--v16-panel-soft);
+  --text: var(--v16-text);
+  --muted: var(--v16-muted);
+  --accent: var(--v16-cyan);
+  --accent-strong: #38d0df;
+  --surface-radius: 16px;
+  --surface-shadow: 0 14px 34px rgba(0, 0, 0, .16);
+
+  /* El menú es ahora un drawer en el flujo; ya no necesita una columna fija. */
+  padding: 22px clamp(16px, 2.4vw, 40px) 40px;
+  overflow-x: clip;
+}
+
+.side-v16-shell > * { min-width: 0; }
+.side-v16-shell .side-menu-shell { width: 100%; max-width: none; }
+.side-v16-shell .side-menu-toolbar {
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.side-v16-shell .side-menu-toggle {
+  min-height: 44px;
+  border-color: var(--v16-line);
+  color: var(--v16-text);
+  background: linear-gradient(145deg, #142b43, #0d2033);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .16);
+}
+.side-v16-shell .side-menu-toggle:hover:not(:disabled) {
+  border-color: #277b8d;
+  color: #e5fbff;
+  background: #15354a;
+}
+.side-v16-shell .side-menu-current {
+  margin-left: auto;
+  color: var(--v16-muted);
+  line-height: 1.5;
+}
+.side-v16-shell .side-menu-current b { color: var(--v16-text); }
+.side-v16-shell .side-menu-drawer {
+  max-height: 100vh;
+  max-height: 100dvh;
+  border-color: var(--v16-line);
+  background: linear-gradient(180deg, #10243a 0%, #0b1b2d 100%);
+  color: var(--v16-text);
+}
+.side-v16-shell .side-menu-drawer-head,
+.side-v16-shell .side-menu-drawer-foot { border-color: var(--v16-line); }
+.side-v16-shell .side-menu-brand b,
+.side-v16-shell .side-menu-drawer-foot b { color: #edf7ff; }
+.side-v16-shell .side-menu-brand small,
+.side-v16-shell .side-menu-drawer-foot span { color: var(--v16-muted); }
+.side-v16-shell .side-menu-close {
+  min-width: 40px;
+  min-height: 40px;
+  border-color: #29465e;
+  color: #c4d7e7;
+  background: #132b41;
+}
+.side-v16-shell .side-menu-item {
+  min-height: 46px;
+  color: #a9bed0;
+}
+.side-v16-shell .side-menu-item.active {
+  border-color: rgba(32, 197, 217, .34);
+  color: #e1fbff;
+  background: linear-gradient(105deg, rgba(15, 128, 153, .30), rgba(17, 55, 77, .42));
+}
+.side-v16-shell .side-menu-item:disabled { opacity: .4; }
+.side-v16-shell .side-menu-backdrop { z-index: 1198; }
+
+/* Tarjetas y formularios de módulos: mismo radio, borde y contraste. */
+.side-v16-shell .accounting-panel,
+.side-v16-shell .budget-panel,
+.side-v16-shell .master-panel,
+.side-v16-shell .side-admin-kpi,
+.side-v16-shell .business-plan-kpis article,
+.side-v16-shell .business-plan-card,
+.side-v16-shell .license-plan,
+.side-v16-shell .dashboard-panel,
+.side-v16-shell .accounting-kpis article,
+.side-v16-shell .accounting-secondary-kpis article {
+  border-radius: var(--surface-radius);
+  border-color: var(--v16-line);
+  box-shadow: var(--surface-shadow);
+}
+.side-v16-shell .accounting-panel,
+.side-v16-shell .budget-panel,
+.side-v16-shell .master-panel,
+.side-v16-shell .side-admin-kpi,
+.side-v16-shell .business-plan-kpis article,
+.side-v16-shell .business-plan-card,
+.side-v16-shell .license-plan {
+  color: var(--v16-text);
+}
+.side-v16-shell .accounting-eyebrow,
+.side-v16-shell .budget-eyebrow,
+.side-v16-shell .business-plan-type,
+.side-v16-shell .master-eyebrow,
+.side-v16-shell .master-panel-kicker,
+.side-v16-shell .dashboard-panel-kicker {
+  color: var(--v16-cyan);
+}
+.side-v16-shell input,
+.side-v16-shell select,
+.side-v16-shell textarea {
+  max-width: 100%;
+  min-width: 0;
+  color-scheme: dark;
+}
+.side-v16-shell button,
+.side-v16-shell input,
+.side-v16-shell select,
+.side-v16-shell textarea { -webkit-tap-highlight-color: transparent; }
+.side-v16-shell :focus-visible {
+  outline: 3px solid rgba(53, 204, 222, .62);
+  outline-offset: 3px;
+}
+.side-v16-shell .side-menu-toggle:focus-visible,
+.side-v16-shell .side-menu-close:focus-visible,
+.side-v16-shell .side-menu-item:focus-visible {
+  outline: 3px solid rgba(53, 204, 222, .72);
+  outline-offset: 3px;
+}
+.side-v16-shell .side-admin-table-wrap,
+.side-v16-shell .budget-table-wrap,
+.side-v16-shell .accounting-import-table-wrap { max-width: 100%; overscroll-behavior-x: contain; }
+.side-v16-shell .side-admin-table-wrap,
+.side-v16-shell .budget-table-wrap,
+.side-v16-shell .accounting-import-table-wrap { scrollbar-width: thin; scrollbar-color: #36556e transparent; }
+
+/* En 2.4 quedaban márgenes para la antigua barra fija entre 721 y 1120 px. */
+@media (max-width: 1120px) {
+  .side-v16-shell { padding-left: 24px; padding-right: 24px; }
+  .side-v16-shell .module-nav { position: static; left: auto; width: auto; max-height: none; }
+  .side-v16-shell .dashboard-charts-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .side-v16-shell { padding-left: 18px; padding-right: 18px; }
+  .side-v16-shell .side-admin-columns,
+  .side-v16-shell .business-plan-grid,
+  .side-v16-shell .accounting-grid,
+  .side-v16-shell .budget-grid { grid-template-columns: minmax(0, 1fr); }
+  .side-v16-shell .side-menu-drawer { width: min(360px, 90vw); }
+}
+@media (max-width: 720px) {
+  .side-v16-shell { padding: 12px 14px 30px; }
+  .side-v16-shell > header {
+    top: 8px;
+    align-items: center;
+    flex-direction: row;
+    min-height: 66px;
+    gap: 10px;
+    padding: 8px 11px;
+  }
+  .side-v16-shell .brand { min-width: 0; gap: 8px; }
+  .side-v16-shell .brand-logo { width: 52px; height: 46px; }
+  .side-v16-shell .brand b { font-size: 20px; }
+  .side-v16-shell .brand span { max-width: 190px; font-size: 7px; }
+  .side-v16-shell .header-meta { flex: 0 0 auto; }
+  .side-v16-shell .side-menu-toolbar { align-items: stretch; flex-direction: row; }
+  .side-v16-shell .side-menu-toggle { width: auto; min-width: 112px; }
+  .side-v16-shell .side-menu-current { align-self: center; margin-left: auto; text-align: right; }
+  .side-v16-shell .side-app-overview { padding: 16px; }
+  .side-v16-shell .side-app-overview p { font-size: 12px; }
+  .side-v16-shell .side-admin-hero { display: grid; }
+}
+@media (max-width: 480px) {
+  .side-v16-shell { padding-inline: 10px; }
+  .side-v16-shell > header { gap: 6px; }
+  .side-v16-shell .brand { gap: 5px; }
+  .side-v16-shell .brand-logo { width: 43px; height: 40px; }
+  .side-v16-shell .brand span { max-width: 125px; font-size: 6px; }
+  .side-v16-shell .header-logout { min-width: 40px; min-height: 40px; padding: 8px; font-size: 0; }
+  .side-v16-shell .header-logout svg { display: block; }
+  .side-v16-shell .side-menu-toolbar { align-items: flex-start; }
+  .side-v16-shell .side-menu-toggle { min-width: 100px; }
+  .side-v16-shell .side-menu-current { max-width: calc(100% - 112px); font-size: 11px; }
+  .side-v16-shell .side-menu-drawer { width: min(340px, 92vw); padding: 16px 12px; }
+  .side-v16-shell .side-admin-kpis,
+  .side-v16-shell .budget-kpis,
+  .side-v16-shell .business-plan-kpis { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .side-v16-shell .side-menu-toggle,
+  .side-v16-shell .side-menu-drawer,
+  .side-v16-shell .side-menu-item,
+  .side-v16-shell .side-menu-backdrop { transition: none; animation: none; }
+}
+
+/* SIDE 2.6.1 | Recordar únicamente el correo, nunca la contraseña */
+.side-remember-email{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--muted,#718096);font-weight:500;margin:2px 0 4px}
+.side-remember-email input{width:16px;height:16px;flex:0 0 auto;accent-color:#089bb8}
