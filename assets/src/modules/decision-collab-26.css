@@ -1,0 +1,39 @@
+.decision-collab{margin-top:22px;display:grid;gap:16px;border:1px solid var(--line,#344054)}
+.decision-collab-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.decision-collab-head h3{display:flex;align-items:center;gap:9px;margin:7px 0}
+.decision-collab-head p,.decision-collab-poll-head p{margin:0;color:var(--muted,#aab6cc);font-size:.92rem}
+.decision-collab-kicker{display:inline-flex;align-items:center;gap:6px;color:var(--accent,#00e5ff);font-size:.72rem;font-weight:800;letter-spacing:.08em}
+.decision-collab-note{display:flex;gap:9px;align-items:flex-start;padding:11px 13px;border:1px solid var(--line,#344054);border-radius:10px;color:var(--muted,#aab6cc);font-size:.82rem;background:rgba(0,229,255,.035)}
+.decision-collab-note svg{flex:0 0 auto;color:var(--accent,#00e5ff)}
+.decision-collab-form,.decision-collab-poll{display:grid;gap:12px;padding:16px;border:1px solid var(--line,#344054);border-radius:13px;background:rgba(17,24,39,.45)}
+.decision-collab-form-title{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.decision-collab-form-title span,.decision-collab-hint{color:var(--muted,#aab6cc);font-size:.8rem}
+.decision-collab-form label,.decision-collab-fields label{display:grid;gap:6px;font-size:.86rem;font-weight:650}
+.decision-collab-form input,.decision-collab-form textarea,.decision-collab-form select,.decision-collab-comment-form textarea{width:100%;min-width:0;border:1px solid var(--line,#344054);border-radius:9px;padding:10px 11px;background:var(--panel,#111827);color:var(--text,#edf2ff);font:inherit}
+.decision-collab-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.decision-collab-form button,.decision-collab-vote button,.decision-collab-close button,.decision-collab-comment-form button{width:max-content;max-width:100%}
+.decision-collab-poll-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.decision-collab-poll-head h4{margin:8px 0 5px;font-size:1.04rem}
+.decision-collab-status{display:inline-flex;padding:4px 8px;border-radius:999px;background:rgba(148,163,184,.15);font-size:.72rem;font-weight:800}
+.decision-collab-status.open{color:#67e8f9;background:rgba(6,182,212,.13)}
+.decision-collab-status.closed{color:#86efac;background:rgba(34,197,94,.12)}
+.decision-collab-poll-meta{display:grid;justify-items:end;min-width:92px;gap:2px}
+.decision-collab-poll-meta b{font-size:1.35rem;font-variant-numeric:tabular-nums}
+.decision-collab-poll-meta span,.decision-collab-poll-meta small{color:var(--muted,#aab6cc);font-size:.75rem}
+.decision-collab-meta{display:flex;gap:8px 14px;flex-wrap:wrap;color:var(--muted,#aab6cc);font-size:.75rem}
+.decision-collab-meta span{display:inline-flex;align-items:center;gap:5px}
+.decision-collab-vote,.decision-collab-result,.decision-collab-comments{display:grid;gap:10px;padding-top:12px;border-top:1px solid var(--line,#344054)}
+.decision-collab-options{display:flex;flex-wrap:wrap;gap:8px}
+.decision-collab-options button{flex:1 1 170px;text-align:left;white-space:normal}
+.decision-collab-voted{display:flex;align-items:center;gap:7px;color:#86efac;font-size:.86rem}
+.decision-collab-result strong{font-size:1rem;color:var(--accent,#00e5ff)}
+.decision-collab-result>span,.decision-collab-result small{color:var(--muted,#aab6cc);font-size:.82rem}
+.decision-collab-results{display:grid;gap:7px}
+.decision-collab-results>div{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:8px;background:rgba(148,163,184,.08);font-size:.83rem}
+.decision-collab-comments>b{display:flex;align-items:center;gap:7px}
+.decision-collab-comment{padding:8px 10px;border-radius:8px;background:rgba(148,163,184,.07)}
+.decision-collab-comment span{color:var(--muted,#aab6cc);font-size:.72rem}
+.decision-collab-comment p{margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.decision-collab-comment-form{display:grid;gap:8px}
+.decision-collab-empty{padding:12px;border:1px dashed var(--line,#344054);border-radius:10px}
+@media(max-width:680px){.decision-collab-head,.decision-collab-poll-head{display:grid}.decision-collab-fields{grid-template-columns:1fr}.decision-collab-poll-meta{justify-items:start}.decision-collab-form button,.decision-collab-vote button,.decision-collab-close button,.decision-collab-comment-form button{width:100%}}

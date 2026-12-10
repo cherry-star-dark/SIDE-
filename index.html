@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#071321" />
+    <meta name="description" content="Plataforma empresarial unificada con departamentos, permisos, licencias, contabilidad y colaboración segura." />
+    <script>
+      (function () {
+        var isElectron = window.location.protocol === "file:" || /electron/i.test(navigator.userAgent);
+        if (isElectron) document.documentElement.classList.add("side-electron-layout");
+      })();
+    </script>
+    <link rel="icon" type="image/png" href="./assets/icon.png" />
+    <title>SIDE | Sistema Inteligente de Decisiones Empresariales</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+release/
+*.log
+.env
+.env.local
+.env.*.local
+supabase/.env
+supabase/functions/.env
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
