@@ -28,10 +28,62 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $root = $env:GITHUB_WORKSPACE
-          $archive = Join-Path $root 'SIDE_4_0_0_CODIGO_COMPLETO_RAIZ.zip'
-          if (-not (Test-Path -LiteralPath $archive -PathType Leaf)) {
-            throw "No se encontró '$archive'. Sube SIDE_4_0_0_CODIGO_COMPLETO_RAIZ.zip a la raíz del repositorio."
+          # Acepta el nombre principal y variantes como *_VERSION_VERIFICADA.zip.
+          # Además inspecciona package.json/package-lock.json dentro del ZIP para
+          # no elegir por accidente un paquete antiguo que todavía diga 3.1.2.
+          $archiveCandidates = @(
+            Get-ChildItem -LiteralPath $root -File -Filter '*.zip' |
+              Where-Object { $_.Name -match '^SIDE_4_0_0_CODIGO_COMPLETO_RAIZ.*\.zip$' }
+          )
+          if ($archiveCandidates.Count -eq 0) {
+            $available = @(Get-ChildItem -LiteralPath $root -File -Filter '*.zip' | Select-Object -ExpandProperty Name)
+            $availableText = if ($available.Count -gt 0) { $available -join ', ' } else { '(no hay archivos ZIP en la raíz)' }
+            throw "No se encontró un ZIP SIDE 4.0.0 en la raíz. Se acepta SIDE_4_0_0_CODIGO_COMPLETO_RAIZ.zip o cualquier variante con ese prefijo. ZIP encontrados: $availableText"
           }
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $validArchives = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
+          $rejectedArchives = [System.Collections.Generic.List[string]]::new()
+          foreach ($candidate in $archiveCandidates) {
+            $zip = [System.IO.Compression.ZipFile]::OpenRead($candidate.FullName)
+            try {
+              $packageEntry = $zip.GetEntry('package.json')
+              $lockEntry = $zip.GetEntry('package-lock.json')
+              if ($null -eq $packageEntry -or $null -eq $lockEntry) {
+                $rejectedArchives.Add("$($candidate.Name): falta package.json o package-lock.json en la raíz del ZIP")
+                continue
+              }
+              $packageReader = [System.IO.StreamReader]::new($packageEntry.Open())
+              try { $packageInfo = $packageReader.ReadToEnd() | ConvertFrom-Json } finally { $packageReader.Dispose() }
+              $lockReader = [System.IO.StreamReader]::new($lockEntry.Open())
+              try { $lockInfo = $lockReader.ReadToEnd() | ConvertFrom-Json -AsHashtable } finally { $lockReader.Dispose() }
+              $versions = @(
+                [string]$packageInfo.version,
+                [string]$lockInfo.version,
+                [string]$lockInfo.packages[''].version
+              )
+              if (@($versions | Where-Object { $_ -ne '4.0.0' }).Count -eq 0) {
+                $validArchives.Add($candidate)
+              } else {
+                $rejectedArchives.Add("$($candidate.Name): package=$($versions[0]); lock=$($versions[1]); raíz-lock=$($versions[2])")
+              }
+            } finally {
+              $zip.Dispose()
+            }
+          }
+          if ($validArchives.Count -eq 0) {
+            $details = if ($rejectedArchives.Count -gt 0) { $rejectedArchives -join ' | ' } else { 'No se pudo inspeccionar ningún ZIP.' }
+            throw "No hay un ZIP válido con las tres versiones 4.0.0. Detalles: $details"
+          }
+
+          # Si hay más de un ZIP válido, prioriza el nombre principal; después, el más reciente.
+          $preferredArchive = $validArchives | Where-Object { $_.Name -eq 'SIDE_4_0_0_CODIGO_COMPLETO_RAIZ.zip' } | Select-Object -First 1
+          if ($null -ne $preferredArchive) {
+            $archive = $preferredArchive.FullName
+          } else {
+            $archive = ($validArchives | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1).FullName
+          }
+          Write-Host "ZIP 4.0.0 seleccionado automáticamente: $(Split-Path -Leaf $archive)"
 
           $staging = Join-Path $env:RUNNER_TEMP 'SIDE_4_0_0_UNPACKED'
           if (Test-Path -LiteralPath $staging) {
