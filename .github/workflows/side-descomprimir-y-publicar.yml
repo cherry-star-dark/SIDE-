@@ -61,6 +61,10 @@ jobs:
           if ($robocopyExit -ge 8) {
             throw "Falló la extracción/copia a la raíz. Código Robocopy: $robocopyExit."
           }
+          # Robocopy devuelve 1-7 también en casos de éxito (por ejemplo, archivos copiados).
+          # GitHub Actions puede propagar ese valor como código final de pwsh si no se limpia.
+          Write-Host "Robocopy finalizó con código $robocopyExit (0-7 = éxito)."
+          $global:LASTEXITCODE = 0
 
           $package = Get-Content (Join-Path $root 'package.json') -Raw | ConvertFrom-Json
           $lock = Get-Content (Join-Path $root 'package-lock.json') -Raw | ConvertFrom-Json -AsHashtable
@@ -85,6 +89,9 @@ jobs:
           Write-Host "package.json: $($package.version)"
           Write-Host "package-lock.json: $($lock.version)"
           Write-Host "raíz del lock: $($lock.packages[''].version)"
+          # Todas las validaciones pasaron; devuelve explícitamente éxito al runner.
+          $global:LASTEXITCODE = 0
+          exit 0
 
       - name: Guardar el código descomprimido en el repositorio
         run: |
