@@ -1,4 +1,4 @@
-name: SIDE 4.0.0 | extraer ZIP, actualizar raíz y publicar Windows
+name: SIDE 4.0.0 | extraer ZIP, actualizar código y publicar Windows (sin sobrescribir workflows)
 
 on:
   workflow_dispatch:
@@ -180,15 +180,28 @@ jobs:
           $ignoreLines = if (Test-Path -LiteralPath $gitignore) { @(Get-Content -LiteralPath $gitignore) } else { @() }
           if ($ignoreLines -notcontains $ignoreRule) { Add-Content -LiteralPath $gitignore -Value $ignoreRule -Encoding utf8 }
 
-          git add -A
-          $changes = git status --porcelain
-          if (-not [string]::IsNullOrWhiteSpace(($changes -join ''))) {
+          # GITHUB_TOKEN puede escribir contenido y Releases, pero no puede
+          # crear/actualizar archivos dentro de .github/workflows sin un token
+          # adicional con permiso Workflows: write. Excluimos esos archivos del
+          # commit automático para que el push del código no sea rechazado.
+          git add -A -- . ':(exclude).github/workflows/**'
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudieron preparar los archivos de SIDE para el commit.' }
+
+          $workflowPending = @(git status --porcelain -- .github/workflows)
+          if ($workflowPending.Count -gt 0) {
+            Write-Warning 'El ZIP contiene cambios en .github/workflows. No se enviarán con GITHUB_TOKEN; actualiza esos YAML manualmente desde GitHub o usa un token con Workflows: write.'
+            $workflowPending | ForEach-Object { Write-Warning $_ }
+          }
+
+          $stagedFiles = @(git diff --cached --name-only)
+          if ($stagedFiles.Count -gt 0) {
+            Write-Host "Archivos de aplicación preparados: $($stagedFiles.Count)"
             git commit -m 'Actualizar SIDE a 4.0.0 desde ZIP'
             if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear el commit de SIDE 4.0.0.' }
             git push origin "HEAD:$env:GITHUB_REF_NAME"
-            if ($LASTEXITCODE -ne 0) { throw 'No se pudieron guardar los archivos 4.0.0 en la rama de GitHub.' }
+            if ($LASTEXITCODE -ne 0) { throw 'No se pudieron guardar los archivos 4.0.0 en la rama de GitHub. Revisa permisos de Contents o reglas de la rama.' }
           } else {
-            Write-Host 'La raíz ya contiene exactamente el código extraído; no se necesita un commit adicional.'
+            Write-Host 'No hay cambios de aplicación pendientes para guardar; los archivos de workflows se excluyeron intencionalmente.'
           }
           $buildCommit = (git rev-parse HEAD).Trim()
           "commit=$buildCommit" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
