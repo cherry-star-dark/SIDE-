@@ -1,4 +1,4 @@
-name: SIDE 4.0.0 | extraer ZIP, actualizar código y publicar Windows (sin sobrescribir workflows)
+name: SIDE 4.1.0 | extraer ZIP, compilar y publicar Windows
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: side-4-0-0-extract-build-${{ github.ref }}
+  group: side-4-1-0-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -24,97 +24,101 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Extraer ZIP SIDE 4.0.0 en la raíz ANTES de validar
-        id: extract
+      - name: Detectar y validar ZIP SIDE 4.1.0
+        id: archive
         run: |
           $ErrorActionPreference = 'Stop'
           $root = $env:GITHUB_WORKSPACE
-          # Acepta el nombre principal y variantes como *_VERSION_VERIFICADA.zip.
-          # Además inspecciona package.json/package-lock.json dentro del ZIP para
-          # no elegir por accidente un paquete antiguo que todavía diga 3.1.2.
-          $archiveCandidates = @(
-            Get-ChildItem -LiteralPath $root -File -Filter '*.zip' |
-              Where-Object { $_.Name -match '^SIDE_4_0_0_CODIGO_COMPLETO_RAIZ.*\.zip$' }
-          )
-          if ($archiveCandidates.Count -eq 0) {
-            $available = @(Get-ChildItem -LiteralPath $root -File -Filter '*.zip' | Select-Object -ExpandProperty Name)
-            $availableText = if ($available.Count -gt 0) { $available -join ', ' } else { '(no hay archivos ZIP en la raíz)' }
-            throw "No se encontró un ZIP SIDE 4.0.0 en la raíz. Se acepta SIDE_4_0_0_CODIGO_COMPLETO_RAIZ.zip o cualquier variante con ese prefijo. ZIP encontrados: $availableText"
+          $candidates = @(Get-ChildItem -LiteralPath $root -File -Filter '*.zip' | Where-Object { $_.Name -match '^SIDE_4_1_0_CODIGO_COMPLETO_RAIZ.*\.zip$' })
+          if ($candidates.Count -eq 0) {
+            $names = @(Get-ChildItem -LiteralPath $root -File -Filter '*.zip' | Select-Object -ExpandProperty Name)
+            throw "No se encontró SIDE_4_1_0_CODIGO_COMPLETO_RAIZ*.zip en la raíz. ZIP encontrados: $($names -join ', ')"
           }
-
           Add-Type -AssemblyName System.IO.Compression.FileSystem
-          $validArchives = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
-          $rejectedArchives = [System.Collections.Generic.List[string]]::new()
-          foreach ($candidate in $archiveCandidates) {
+          $valid = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
+          $rejected = [System.Collections.Generic.List[string]]::new()
+          foreach ($candidate in $candidates) {
             $zip = [System.IO.Compression.ZipFile]::OpenRead($candidate.FullName)
             try {
-              $packageEntry = $zip.GetEntry('package.json')
-              $lockEntry = $zip.GetEntry('package-lock.json')
-              if ($null -eq $packageEntry -or $null -eq $lockEntry) {
-                $rejectedArchives.Add("$($candidate.Name): falta package.json o package-lock.json en la raíz del ZIP")
-                continue
-              }
-              $packageReader = [System.IO.StreamReader]::new($packageEntry.Open())
-              try { $packageInfo = $packageReader.ReadToEnd() | ConvertFrom-Json } finally { $packageReader.Dispose() }
-              $lockReader = [System.IO.StreamReader]::new($lockEntry.Open())
-              try { $lockInfo = $lockReader.ReadToEnd() | ConvertFrom-Json -AsHashtable } finally { $lockReader.Dispose() }
-              $versions = @(
-                [string]$packageInfo.version,
-                [string]$lockInfo.version,
-                [string]$lockInfo.packages[''].version
-              )
-              if (@($versions | Where-Object { $_ -ne '4.0.0' }).Count -eq 0) {
-                $validArchives.Add($candidate)
-              } else {
-                $rejectedArchives.Add("$($candidate.Name): package=$($versions[0]); lock=$($versions[1]); raíz-lock=$($versions[2])")
-              }
-            } finally {
-              $zip.Dispose()
-            }
+              $p = $zip.GetEntry('package.json'); $l = $zip.GetEntry('package-lock.json')
+              if ($null -eq $p -or $null -eq $l) { $rejected.Add("$($candidate.Name): package.json/package-lock.json no están en la raíz del ZIP"); continue }
+              $pr = [System.IO.StreamReader]::new($p.Open())
+              try { $pkg = $pr.ReadToEnd() | ConvertFrom-Json } finally { $pr.Dispose() }
+              $lr = [System.IO.StreamReader]::new($l.Open())
+              try { $lock = $lr.ReadToEnd() | ConvertFrom-Json -AsHashtable } finally { $lr.Dispose() }
+              $v = @([string]$pkg.version,[string]$lock.version,[string]$lock.packages[''].version)
+              if (@($v | Where-Object { $_ -ne '4.1.0' }).Count -eq 0) { $valid.Add($candidate) }
+              else { $rejected.Add("$($candidate.Name): package=$($v[0]); lock=$($v[1]); raíz-lock=$($v[2])") }
+            } finally { $zip.Dispose() }
           }
-          if ($validArchives.Count -eq 0) {
-            $details = if ($rejectedArchives.Count -gt 0) { $rejectedArchives -join ' | ' } else { 'No se pudo inspeccionar ningún ZIP.' }
-            throw "No hay un ZIP válido con las tres versiones 4.0.0. Detalles: $details"
-          }
+          if ($valid.Count -eq 0) { throw "No hay ZIP válido SIDE 4.1.0. $($rejected -join ' | ')" }
+          $chosen = $valid | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+          "archive=$($chosen.FullName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "ZIP elegido: $($chosen.Name)"
 
-          # Si hay más de un ZIP válido, prioriza el nombre principal; después, el más reciente.
-          $preferredArchive = $validArchives | Where-Object { $_.Name -eq 'SIDE_4_0_0_CODIGO_COMPLETO_RAIZ.zip' } | Select-Object -First 1
-          if ($null -ne $preferredArchive) {
-            $archive = $preferredArchive.FullName
-          } else {
-            $archive = ($validArchives | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1).FullName
-          }
-          $archiveName = Split-Path -Leaf $archive
-          "archive_name=$archiveName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          Write-Host "ZIP 4.0.0 seleccionado automáticamente: $archiveName"
-
-          $staging = Join-Path $env:RUNNER_TEMP 'SIDE_4_0_0_UNPACKED'
-          if (Test-Path -LiteralPath $staging) {
-            Remove-Item -LiteralPath $staging -Recurse -Force
-          }
+      - name: Extraer el proyecto en la raíz
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = $env:GITHUB_WORKSPACE
+          $archive = '${{ steps.archive.outputs.archive }}'
+          $staging = Join-Path $env:RUNNER_TEMP 'SIDE_4_1_0_UNPACKED'
+          if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
           New-Item -ItemType Directory -Path $staging -Force | Out-Null
           Expand-Archive -LiteralPath $archive -DestinationPath $staging -Force
-
-          if (-not (Test-Path -LiteralPath (Join-Path $staging 'package.json') -PathType Leaf)) {
-            $found = Get-ChildItem -LiteralPath $staging -Filter 'package.json' -File -Recurse | Select-Object -First 1
-            if ($null -eq $found) {
-              throw 'El ZIP no contiene package.json. No se modificó la raíz del repositorio.'
-            }
-            throw "El ZIP trae una carpeta contenedora ('$($found.DirectoryName)'). Se esperaba package.json directamente en la raíz del ZIP."
-          }
-
-          # Copia archivos normales y ocultos (incluidos .github y .gitignore).
-          # Robocopy código 0-7 = éxito; 8 o más = error.
-          & robocopy $staging $root /E /R:2 /W:2 /NFL /NDL /NJH /NJS /NP
+          if (-not (Test-Path (Join-Path $staging 'package.json'))) { throw 'El ZIP debe tener package.json directamente en su raíz; se encontró una carpeta contenedora o faltó el archivo.' }
+          # .github y .git se conservan. Esto evita exigir el permiso workflows al token automático.
+          & robocopy $staging $root /E /R:2 /W:2 /NFL /NDL /NJH /NJS /NP /XD (Join-Path $root '.git') (Join-Path $root '.github') (Join-Path $root 'node_modules') (Join-Path $root 'dist') (Join-Path $root 'release')
           $copyExit = $LASTEXITCODE
-          if ($copyExit -ge 8) {
-            throw "Falló la copia del ZIP a la raíz. Código Robocopy: $copyExit."
-          }
-
-          Write-Host "ZIP extraído en raíz. Código Robocopy: $copyExit"
-          Write-Host 'La validación de versiones se ejecutará ahora sobre los archivos recién extraídos.'
+          if ($copyExit -ge 8) { throw "Falló la copia de archivos. Código Robocopy: $copyExit" }
+          Remove-Item -LiteralPath $archive -Force
+          Write-Host "Proyecto extraído. Robocopy=$copyExit. ZIP temporal retirado."
           $global:LASTEXITCODE = 0
           exit 0
+
+      - name: Validar versión, integración y archivos 4.1.0
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-Location $env:GITHUB_WORKSPACE
+          $pkg = Get-Content 'package.json' -Raw | ConvertFrom-Json
+          $lock = Get-Content 'package-lock.json' -Raw | ConvertFrom-Json -AsHashtable
+          if ([string]$pkg.version -ne '4.1.0' -or [string]$lock.version -ne '4.1.0' -or [string]$lock.packages[''].version -ne '4.1.0') {
+            throw "Versión distinta de 4.1.0: package=$($pkg.version); lock=$($lock.version); raíz-lock=$($lock.packages[''].version)"
+          }
+          $required = @(
+            'src/modules/BusinessGrowthSuite410.tsx',
+            'src/modules/business-growth-410.css',
+            'src/main.tsx',
+            'SIDE_4_1_0_MIGRACION_SUPABASE.sql',
+            'SIDE_4_1_0_PRECHECK.sql',
+            'SIDE_4_1_0_VERIFY.sql',
+            'supabase/migrations/202612100003_side_4_1_0_operational_completion.sql'
+          )
+          $missing = @($required | Where-Object { -not (Test-Path -LiteralPath $_) })
+          if ($missing.Count -gt 0) { throw ('Faltan archivos 4.1.0: ' + ($missing -join ', ')) }
+          $main = Get-Content 'src/main.tsx' -Raw
+          $module = Get-Content 'src/modules/BusinessGrowthSuite410.tsx' -Raw
+          $sql = Get-Content 'SIDE_4_1_0_MIGRACION_SUPABASE.sql' -Raw
+          if (-not $main.Contains('BusinessGrowthSuite410') -or -not $module.Contains('side_400_workspace_records') -or -not $sql.Contains('side_41_execute_automation_rules')) { throw 'No se detectaron las integraciones centrales de SIDE 4.1.0.' }
+          Write-Host 'SIDE 4.1.0 validado después de extraer.'
+
+      - name: Guardar el código actualizado en GitHub
+        id: commit
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-Location $env:GITHUB_WORKSPACE
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          $changes = git status --porcelain
+          if (-not [string]::IsNullOrWhiteSpace(($changes -join ''))) {
+            git commit -m 'Actualizar SIDE a 4.1.0'
+            if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear el commit SIDE 4.1.0.' }
+            git push origin "HEAD:$env:GITHUB_REF_NAME"
+            if ($LASTEXITCODE -ne 0) { throw 'No se pudo subir el código. Comprueba Contents: write y las reglas de protección de la rama.' }
+          } else { Write-Host 'La raíz ya contiene SIDE 4.1.0; no se requiere commit.' }
+          $commit = (git rev-parse HEAD).Trim()
+          "commit=$commit" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Commit compilado: $commit"
 
       - name: Configurar Node.js 22
         uses: actions/setup-node@v4
@@ -122,98 +126,12 @@ jobs:
           node-version: '22'
           cache: npm
 
-      - name: Validar versión 4.0.0 y módulos después de extraer
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Set-Location $env:GITHUB_WORKSPACE
-          Write-Host "Commit inicial: $env:GITHUB_SHA"
-          $package = Get-Content 'package.json' -Raw | ConvertFrom-Json
-          $lock = Get-Content 'package-lock.json' -Raw | ConvertFrom-Json -AsHashtable
-          if ([string]$package.version -ne '4.0.0' -or [string]$lock.version -ne '4.0.0' -or [string]$lock.packages[''].version -ne '4.0.0') {
-            throw "La versión debe ser 4.0.0 DESPUÉS de extraer el ZIP. package.json=$($package.version); package-lock=$($lock.version); raíz-lock=$($lock.packages[''].version)."
-          }
-          $required = @(
-            'src/modules/BusinessGrowthSuite400.tsx',
-            'src/modules/business-growth-400.css',
-            'src/modules/section-types.ts',
-            'supabase/migrations/202612100002_side_4_0_0_growth_suite.sql',
-            'SIDE_4_0_0_PRECHECK.sql',
-            'SIDE_4_0_0_VERIFY.sql',
-            '.github/workflows/side-release.yml'
-          )
-          $missing = @($required | Where-Object { -not (Test-Path -LiteralPath $_) })
-          if ($missing.Count -gt 0) { throw ('Faltan archivos SIDE 4.0.0: ' + ($missing -join ', ')) }
-          $main = Get-Content 'src/main.tsx' -Raw
-          $nav = Get-Content 'src/modules/ModuleNavigation.tsx' -Raw
-          $module = Get-Content 'src/modules/BusinessGrowthSuite400.tsx' -Raw
-          $migration = Get-Content 'supabase/migrations/202612100002_side_4_0_0_growth_suite.sql' -Raw
-          if (-not $main.Contains('BusinessGrowthSuite400') -or -not $nav.Contains("id: 'growth'") -or -not $module.Contains('side_400_workspace_records') -or -not $migration.Contains('side_40_guard_workspace_record')) {
-            throw 'No se encontraron todas las integraciones esperadas de SIDE 4.0.0.'
-          }
-          Write-Host 'Código y módulos SIDE 4.0.0 validados después de descomprimir.'
-
-      - name: Guardar el código 4.0.0 actualizado en GitHub
-        id: commit
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          ARCHIVE_NAME: ${{ steps.extract.outputs.archive_name }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Set-Location $env:GITHUB_WORKSPACE
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-
-          # El ZIP solo se necesita para esta primera extracción.
-          # Se elimina del repositorio para no guardar 14 MB en Git y no acumular binarios.
-          if ([string]::IsNullOrWhiteSpace($env:ARCHIVE_NAME)) { throw 'No se recibió el nombre del ZIP seleccionado.' }
-          $archiveToRemove = Join-Path $env:GITHUB_WORKSPACE $env:ARCHIVE_NAME
-          if (Test-Path -LiteralPath $archiveToRemove -PathType Leaf) {
-            Remove-Item -LiteralPath $archiveToRemove -Force
-            Write-Host "ZIP temporal eliminado del repositorio: $env:ARCHIVE_NAME"
-          }
-          $checksumToRemove = "$archiveToRemove.sha256"
-          if (Test-Path -LiteralPath $checksumToRemove -PathType Leaf) { Remove-Item -LiteralPath $checksumToRemove -Force }
-
-          # Evita que se vuelva a agregar accidentalmente un ZIP de carga.
-          $gitignore = Join-Path $env:GITHUB_WORKSPACE '.gitignore'
-          $ignoreRule = '/SIDE_4_0_0_CODIGO_COMPLETO_RAIZ*.zip'
-          $ignoreLines = if (Test-Path -LiteralPath $gitignore) { @(Get-Content -LiteralPath $gitignore) } else { @() }
-          if ($ignoreLines -notcontains $ignoreRule) { Add-Content -LiteralPath $gitignore -Value $ignoreRule -Encoding utf8 }
-
-          # GITHUB_TOKEN puede escribir contenido y Releases, pero no puede
-          # crear/actualizar archivos dentro de .github/workflows sin un token
-          # adicional con permiso Workflows: write. Excluimos esos archivos del
-          # commit automático para que el push del código no sea rechazado.
-          git add -A -- . ':(exclude).github/workflows/**'
-          if ($LASTEXITCODE -ne 0) { throw 'No se pudieron preparar los archivos de SIDE para el commit.' }
-
-          $workflowPending = @(git status --porcelain -- .github/workflows)
-          if ($workflowPending.Count -gt 0) {
-            Write-Warning 'El ZIP contiene cambios en .github/workflows. No se enviarán con GITHUB_TOKEN; actualiza esos YAML manualmente desde GitHub o usa un token con Workflows: write.'
-            $workflowPending | ForEach-Object { Write-Warning $_ }
-          }
-
-          $stagedFiles = @(git diff --cached --name-only)
-          if ($stagedFiles.Count -gt 0) {
-            Write-Host "Archivos de aplicación preparados: $($stagedFiles.Count)"
-            git commit -m 'Actualizar SIDE a 4.0.0 desde ZIP'
-            if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear el commit de SIDE 4.0.0.' }
-            git push origin "HEAD:$env:GITHUB_REF_NAME"
-            if ($LASTEXITCODE -ne 0) { throw 'No se pudieron guardar los archivos 4.0.0 en la rama de GitHub. Revisa permisos de Contents o reglas de la rama.' }
-          } else {
-            Write-Host 'No hay cambios de aplicación pendientes para guardar; los archivos de workflows se excluyeron intencionalmente.'
-          }
-          $buildCommit = (git rev-parse HEAD).Trim()
-          "commit=$buildCommit" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          Write-Host "Commit que se compilará: $buildCommit"
-          Write-Host 'Para compilaciones futuras, usa el workflow side-release.yml; ya no necesitarás subir otro ZIP.'
-
       - name: Instalar dependencias
         run: |
           npm ci --no-audit --no-fund
           if ($LASTEXITCODE -ne 0) { throw 'Falló npm ci.' }
 
-      - name: Compilar aplicación web
+      - name: Compilar la aplicación
         run: |
           npm run build
           if ($LASTEXITCODE -ne 0) { throw 'Falló npm run build.' }
@@ -222,32 +140,24 @@ jobs:
       - name: Generar instalador de Windows
         run: |
           npm run desktop:build -- --publish never
-          if ($LASTEXITCODE -ne 0) { throw 'Falló la generación del instalador de Windows.' }
+          if ($LASTEXITCODE -ne 0) { throw 'Falló la generación del instalador Windows.' }
 
       - name: Verificar instalador y calcular SHA-256
         id: installer
         run: |
           $files = @(Get-ChildItem -LiteralPath 'release' -Filter '*.exe' -File | Where-Object { $_.Name -notmatch 'uninstaller' })
-          if ($files.Count -eq 0) { throw 'No se encontró el instalador .exe en release/.' }
+          if ($files.Count -eq 0) { throw 'No se encontró .exe en release/.' }
           $installer = $files | Sort-Object Length -Descending | Select-Object -First 1
-          $outputDir = Join-Path $env:GITHUB_WORKSPACE '_side-release'
-          New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
-          $destination = Join-Path $outputDir 'SIDE-Setup-4.0.0.exe'
-          Copy-Item -LiteralPath $installer.FullName -Destination $destination -Force
-          $hash = (Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash
-          @(
-            'SIDE 4.0.0 — INFORME DEL INSTALADOR',
-            "Commit: ${{ steps.commit.outputs.commit }}",
-            "Fecha UTC: $([DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm:ss'))",
-            'Archivo: SIDE-Setup-4.0.0.exe',
-            "Bytes: $((Get-Item -LiteralPath $destination).Length)",
-            "SHA-256: $hash",
-            'Firma Authenticode: no verificada por este flujo.'
-          ) | Set-Content -LiteralPath (Join-Path $outputDir 'SIDE-VERIFICACION-INSTALADOR.txt') -Encoding UTF8
+          $out = Join-Path $env:GITHUB_WORKSPACE '_side-release'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $exe = Join-Path $out 'SIDE-Setup-4.1.0.exe'
+          Copy-Item -LiteralPath $installer.FullName -Destination $exe -Force
+          $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+          @('SIDE 4.1.0 — INFORME DEL INSTALADOR',"Commit: ${{ steps.commit.outputs.commit }}","Fecha UTC: $([DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm:ss'))",'Archivo: SIDE-Setup-4.1.0.exe',"Bytes: $((Get-Item $exe).Length)","SHA-256: $hash",'Firma Authenticode: no verificada por este flujo.') | Set-Content -LiteralPath (Join-Path $out 'SIDE-VERIFICACION-INSTALADOR.txt') -Encoding UTF8
           "sha256=$hash" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          Write-Host "Instalador listo. SHA-256: $hash"
+          Write-Host "SHA-256: $hash"
 
-      - name: Publicar instalador en GitHub Releases
+      - name: Publicar en GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -255,24 +165,20 @@ jobs:
           BUILD_COMMIT: ${{ steps.commit.outputs.commit }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $exe = Join-Path $env:GITHUB_WORKSPACE '_side-release/SIDE-Setup-4.0.0.exe'
+          $exe = Join-Path $env:GITHUB_WORKSPACE '_side-release/SIDE-Setup-4.1.0.exe'
           $report = Join-Path $env:GITHUB_WORKSPACE '_side-release/SIDE-VERIFICACION-INSTALADOR.txt'
-          foreach ($file in @($exe, $report)) {
-            if (-not (Test-Path -LiteralPath $file)) { throw "No existe el archivo que se publicará: $file" }
-          }
-          $tag = "side-4.0.0-build-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          $tag = "side-4.1.0-build-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
           $notes = @(
-            'SIDE 4.0.0 para Windows.',
+            'SIDE 4.1.0 para Windows.',
             '',
-            'Incluye el Centro de Crecimiento e Inteligencia Empresarial.',
-            'La migración 4.0.0 de Supabase debe aplicarse antes de utilizar los nuevos módulos.',
-            '',
+            'Incluye módulos ampliados de simulación, Marketing, CRM, Recursos, Automatización, Diagnóstico, Capacitación, SIDE Intelligence, rendimiento, auditoría e integraciones.',
+            'Requiere aplicar y verificar la migración 4.1.0 después de SIDE 4.0.0.',
             "SHA-256: $env:SIDE_SHA256",
-            "Commit compilado: $env:BUILD_COMMIT"
+            "Commit: $env:BUILD_COMMIT"
           ) -join [Environment]::NewLine
-          gh release create $tag $exe $report --repo $env:GH_REPO --title "SIDE 4.0.0 para Windows ($env:GITHUB_RUN_NUMBER)" --notes $notes --target $env:BUILD_COMMIT --prerelease
-          if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear la GitHub Release o cargar sus archivos.' }
+          gh release create $tag $exe $report --repo $env:GH_REPO --title "SIDE 4.1.0 para Windows ($env:GITHUB_RUN_NUMBER)" --notes $notes --target $env:BUILD_COMMIT --prerelease
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear la GitHub Release.' }
           $url = gh release view $tag --repo $env:GH_REPO --json url --jq .url
-          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($url)) { throw 'No se pudo verificar la URL de la Release.' }
-          "### SIDE 4.0.0 publicado`n`nRelease: $url`n`nSHA-256: $env:SIDE_SHA256`n`nCommit: $env:BUILD_COMMIT" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-          Write-Host "Release publicada: $url"
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($url)) { throw 'No se pudo verificar la Release.' }
+          "### SIDE 4.1.0 publicado`n`n$url`n`nSHA-256: $env:SIDE_SHA256`n`nCommit: $env:BUILD_COMMIT" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          Write-Host "Release: $url"
