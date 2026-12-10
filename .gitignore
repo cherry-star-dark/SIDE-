@@ -10,3 +10,4 @@ supabase/functions/.env
 .DS_Store
 Thumbs.db
 *.tsbuildinfo
+/SIDE_4_0_0_CODIGO_COMPLETO_RAIZ*.zip

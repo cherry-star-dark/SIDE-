@@ -36,6 +36,7 @@ import ApprovalsCenter284 from './modules/ApprovalsCenter284';
 import WorkTracking284 from './modules/WorkTracking284';
 import StrategicCenter290 from './modules/StrategicCenter290';
 import EnterpriseSuite300, { ExternalPortalWelcome300 } from './modules/EnterpriseSuite300';
+import BusinessGrowthSuite400 from './modules/BusinessGrowthSuite400';
 import './modules/enterprise-suite-300.css';
 import './side-2-9.css';
 import './side-2-9-1.css';
@@ -398,7 +399,7 @@ function App(){
  <ModuleNavigation active={activeSection} hasCompany={selected!==null} isSuperAdmin={platformRole==='super_admin'} departmentCodes={departmentCodes} onNavigate={navigateToSection}/>
  <div className="side-workspace-content">
  <div className="side-workspace-breadcrumb" aria-label={`Ubicación actual: SIDE / ${SECTION_LABELS[activeSection]}`}><span>SIDE</span><span aria-hidden="true">/</span><strong>{SECTION_LABELS[activeSection]}</strong></div>
- {activeSection==='home'&&<section className="side-app-overview card" aria-labelledby="side-app-overview-title"><div className="side-app-overview-kicker">CONOCE SIDE</div><h2 id="side-app-overview-title">Gestión e inteligencia empresarial en un solo espacio</h2><p>SIDE es una plataforma que integra herramientas para organizar la información de una empresa, administrar recursos, establecer objetivos, revisar indicadores, controlar presupuestos, trabajar la contabilidad y las finanzas, y preparar planes de negocio. Su propósito es facilitar el seguimiento de la operación y apoyar decisiones mejor informadas a partir de los datos que registra cada organización.</p></section>}
+ {activeSection==='home'&&<section className="side-app-overview card" aria-labelledby="side-app-overview-title"><div className="side-app-overview-kicker">CONOCE SIDE</div><h2 id="side-app-overview-title">Gestión, crecimiento e inteligencia empresarial en un solo espacio</h2><p>SIDE integra administración, finanzas, trabajo colaborativo, análisis, marketing, CRM, planificación de recursos, entornos simulados y herramientas de apoyo a decisiones. Sus módulos se organizan por empresa y aplican las capacidades de la licencia vigente.</p></section>}
  {licenseBlocked&&activeSection!=='licenses'&&activeSection!=='superadmin'&&activeSection!=='policies'?<section className="card license-blocked"><div className="section-title"><ShieldCheck/><h2>La licencia de esta empresa venció</h2></div><p>Tu información permanece guardada. Para continuar utilizando los módulos de trabajo, renueva la licencia o activa un nuevo token.</p><button type="button" onClick={()=>navigateToSection('licenses')}>Administrar licencia</button><p className="muted">Puedes seguir consultando el centro de licencias. La consulta y exportación de datos se conserva según las políticas de la empresa.</p></section>:<>
  {activeSection==='home'&&<ModuleHome
   companiesCount={companies.length}
@@ -425,6 +426,7 @@ function App(){
  {activeSection==='businessDashboard'&&selected!==null&&<BusinessDashboard284 companyId={selected} companyName={companies.find(company=>company.id===selected)?.name||'Empresa'} currency={companies.find(company=>company.id===selected)?.currency||'MXN'} onBack={()=>navigateToSection('companies')}/> }
  {activeSection==='approvals'&&selected!==null&&<ApprovalsCenter284 companyId={selected} companyName={companies.find(company=>company.id===selected)?.name||'Empresa'} currency={companies.find(company=>company.id===selected)?.currency||'MXN'}/> }
  {activeSection==='tracking'&&selected!==null&&<WorkTracking284 companyId={selected} companyName={companies.find(company=>company.id===selected)?.name||'Empresa'}/> }
+ {activeSection==='growth'&&selected!==null&&<BusinessGrowthSuite400 companyId={selected} companyName={companies.find(company=>company.id===selected)?.name||'Empresa'} currency={companies.find(company=>company.id===selected)?.currency||'MXN'} tierCode={typeof licenseAccess?.tier_code==='string'?licenseAccess.tier_code:null} featureMatrix={licenseAccess?.feature_matrix||null}/> }
  {activeSection==='enterprise300'&&selected!==null&&<EnterpriseSuite300 companyId={selected} companyName={companies.find(company=>company.id===selected)?.name||'Empresa'} currency={companies.find(company=>company.id===selected)?.currency||'MXN'}/>}
  {activeSection==='strategic'&&selected!==null&&<StrategicCenter290 companyId={selected} companyName={companies.find(company=>company.id===selected)?.name||'Empresa'} currency={companies.find(company=>company.id===selected)?.currency||'MXN'}/> }
  {activeSection==='departments'&&selected!==null&&<DepartmentCenter27 companyId={selected} companyName={companies.find(company=>company.id===selected)?.name||'Empresa'}/>}

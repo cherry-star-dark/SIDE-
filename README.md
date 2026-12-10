@@ -1,42 +1,42 @@
-# SIDE 3.1.2
+# SIDE 4.0.0
 
-SIDE es una plataforma empresarial para Windows. Esta entrega conserva las mejoras de licencias empresariales 3.1.0 y la separación de licencias de prueba y comerciales 3.1.1, y amplía las descripciones y beneficios visibles de cada plan.
+Plataforma empresarial para administración, análisis y crecimiento.
 
-## Novedades 3.1.2
+## Novedades 4.0.0
 
-- Descripciones comerciales ampliadas para Pequeña, Mediana, Grande y Multinacional.
-- Beneficios explicados por tamaño y perfil de empresa recomendado.
-- Sección de herramientas base incluidas en todos los planes.
-- Comparación rápida de capacidades publicada por nivel.
-- Detalle de beneficios consultable desde Super Admin.
-- Migración SQL 3.1.2 para actualizar el catálogo existente sin alterar precios o licencias.
+- Centro de crecimiento e inteligencia integrado al menú de SIDE.
+- Entornos de simulación aislados de los registros reales.
+- Registro de campañas de marketing y presupuestos.
+- CRM para prospectos, clientes y seguimiento.
+- Planeación de recursos humanos, financieros, materiales, tecnológicos y de tiempo.
+- Catálogo de reglas de automatización.
+- Diagnóstico empresarial por autoevaluación.
+- Centro de capacitación para organizar contenidos y avance.
+- SIDE Intelligence con resúmenes y recomendaciones deterministas a partir de datos registrados.
+- Cuotas por nivel de licencia y validación en Supabase.
 
-## Niveles y límites
+## Licencias
 
-Los cuatro tamaños siguen siendo Pequeña, Mediana, Grande y Multinacional. El límite de colaboradores es validado en Supabase. Los topes de departamentos, proyectos, sucursales y almacenamiento se presentan como capacidades comerciales; todavía requieren controles de servidor específicos para convertirse en restricciones técnicas.
+Los cuatro niveles (Pequeña, Mediana, Grande y Multinacional) tienen los ocho apartados; varían la profundidad y las cuotas asignadas. La matriz detallada está en `supabase/migrations/202612100002_side_4_0_0_growth_suite.sql`.
 
-Los módulos base de SIDE dependen del rol y permisos de cada usuario. No se presentan como funciones exclusivas de un tamaño cuando la aplicación no aplica ese bloqueo. Los servicios especiales de Multinacional, como integraciones o niveles de soporte, se acuerdan y cotizan por separado.
+## Actualización desde 3.1.2
 
-## Modalidad de licencia
+1. Realiza un respaldo de Supabase y del repositorio.
+2. Ejecuta `SIDE_4_0_0_PRECHECK.sql`.
+3. Si el precheck confirma las dependencias y los cuatro niveles, ejecuta una sola vez `SIDE_4_0_0_MIGRACION_SUPABASE.sql` o su copia en `supabase/migrations/202612100002_side_4_0_0_growth_suite.sql`.
+4. Ejecuta `SIDE_4_0_0_VERIFY.sql`.
+5. Actualiza el repositorio desde la raíz y ejecuta el workflow `.github/workflows/side-release.yml`.
 
-Se conserva la separación entre `trial` (prueba) y `commercial` (comercial), independiente del tamaño empresarial y del estado de la suscripción. Las licencias de prueba identificadas anteriormente permanecen como pruebas generales, sin nivel empresarial asignado.
+No vuelvas a ejecutar las migraciones 3.1.0, 3.1.1 o 3.1.2 si ya están aplicadas.
 
-## Configuración Supabase
+## Alcance de los módulos
 
-SIDE lee la configuración publicable desde `src/lib/supabase-config.json`: URL, clave publicable y URL de retorno de autenticación. Nunca colocar claves `service_role`, `sb_secret`, contraseñas ni secretos privados en el cliente.
+- Simulaciones: escenarios hipotéticos y cálculos simples; no modifican contabilidad ni inventarios reales.
+- Marketing y CRM: registro y seguimiento dentro de SIDE; no publican anuncios ni envían correos o mensajes a plataformas externas.
+- Automatización: guarda reglas y sus parámetros; su ejecución desatendida requiere un servicio adicional.
+- Diagnóstico: autoevaluación interna, no certificación profesional.
+- Capacitación: catálogo y seguimiento básico; todavía no es un LMS con streaming, exámenes o certificados.
+- SIDE Intelligence: análisis basado en reglas locales, sin IA generativa externa.
+- Las capacidades internacionales de consolidación multidivisa e integraciones corporativas personalizadas requieren desarrollo adicional.
 
-## Migraciones
-
-El proyecto conserva las migraciones 3.1.0, 3.1.1 y 3.1.2. Para la instancia que ya aplicó 3.1.0 y 3.1.1, ejecutar únicamente `SIDE_3_1_2_MIGRACION_SUPABASE.sql`, previa comprobación con PRECHECK y posterior revisión con VERIFY. Esta migración actualiza solo descripciones y beneficios del catálogo.
-
-## Compilación
-
-Requiere Node.js 22:
-
-```bash
-npm ci
-npm run build
-npm run desktop:build
-```
-
-El instalador se genera en `release/`. El workflow `.github/workflows/side-release.yml` compila Windows y publica el instalador e informe SHA-256 directamente en GitHub Releases; no utiliza `actions/upload-artifact`.
+La compilación del instalador Windows y la ejecución de la migración deben confirmarse en los entornos GitHub y Supabase del propietario.

@@ -28,6 +28,7 @@ import {
   Users,
   Wallet,
   Layers3,
+  Rocket,
   X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -76,6 +77,7 @@ const items: NavigationItem[] = [
   { id: 'approvals', icon: ClipboardCheck, requiresCompany: true },
   { id: 'tracking', icon: UserCheck, requiresCompany: true },
   { id: 'strategic', icon: Sparkles, requiresCompany: true },
+  { id: 'growth', icon: Rocket, requiresCompany: true },
   { id: 'enterprise300', icon: Layers3, requiresCompany: true },
   { id: 'management', icon: Target, requiresCompany: true, departmentCode: 'administration' },
   { id: 'analytics', icon: BarChart3, requiresCompany: true, departmentCode: 'administration' },

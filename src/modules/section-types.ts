@@ -23,7 +23,8 @@ export type WorkspaceSection =
   | 'approvals'
   | 'tracking'
   | 'strategic'
-  | 'enterprise300';
+  | 'enterprise300'
+  | 'growth';
 
 export const SECTION_LABELS: Record<WorkspaceSection, string> = {
   home: 'Inicio',
@@ -51,4 +52,5 @@ export const SECTION_LABELS: Record<WorkspaceSection, string> = {
   tracking: 'Seguimiento y cumplimiento',
   strategic: 'Centro estratégico',
   enterprise300: 'Centro empresarial 3.0',
+  growth: 'Centro de crecimiento e inteligencia',
 };

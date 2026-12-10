@@ -10,6 +10,7 @@ import {
   FileText,
   FileSpreadsheet,
   Gauge,
+  Rocket,
   ShieldCheck,
   Target,
   Wallet,
@@ -121,6 +122,7 @@ export default function ModuleHome({
     { section: 'master', title: 'Diagnóstico integral', description: 'Importa el presupuesto maestro y relaciona los indicadores financieros y operativos en el tiempo.', icon: FileSpreadsheet, eyebrow: 'DIRECCIÓN' },
     { section: 'data', title: 'Datos y control', description: 'Importa información y revisa su calidad y trazabilidad.', icon: Database, eyebrow: 'INFORMACIÓN' },
     { section: 'decisions', title: 'Centro de decisiones', description: 'Compara alternativas y convierte decisiones en planes de mejora.', icon: BriefcaseBusiness, eyebrow: 'DIRECCIÓN' },
+    { section: 'growth', title: 'Crecimiento e inteligencia', description: 'Simula escenarios, organiza campañas, clientes y recursos, y consulta recomendaciones.', icon: Rocket, eyebrow: 'CRECIMIENTO' },
   ];
 
   return (
