@@ -1,4 +1,4 @@
-name: SIDE 3.1.1 | compilar Windows y publicar Release
+name: SIDE 3.1.2 | compilar Windows y publicar Release
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: side-3-1-1-release-${{ github.ref }}
+  group: side-3-1-2-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -19,7 +19,7 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - name: Descargar código SIDE 3.1.1
+      - name: Descargar código SIDE 3.1.2
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -35,26 +35,28 @@ jobs:
           Set-Location $env:GITHUB_WORKSPACE
           $package = Get-Content 'package.json' -Raw | ConvertFrom-Json
           $lock = Get-Content 'package-lock.json' -Raw | ConvertFrom-Json -AsHashtable
-          if ([string]$package.version -ne '3.1.1' -or [string]$lock.version -ne '3.1.1' -or [string]$lock.packages[''].version -ne '3.1.1') {
-            throw "La versión debe ser 3.1.1. package.json=$($package.version); package-lock=$($lock.version); raíz-lock=$($lock.packages[''].version)."
+          if ([string]$package.version -ne '3.1.2' -or [string]$lock.version -ne '3.1.2' -or [string]$lock.packages[''].version -ne '3.1.2') {
+            throw "La versión debe ser 3.1.2. package.json=$($package.version); package-lock=$($lock.version); raíz-lock=$($lock.packages[''].version)."
           }
           $required = @(
             'src/lib/supabase-config.json',
             'src/modules/LicenseCenter.tsx',
             'src/modules/SuperAdminDashboard.tsx',
             'supabase/migrations/202612090001_side_3_1_0_business_tiers.sql',
-            'supabase/migrations/202612090002_side_3_1_1_trial_commercial_licenses.sql'
+            'supabase/migrations/202612090002_side_3_1_1_trial_commercial_licenses.sql',
+            'supabase/migrations/202612100001_side_3_1_2_license_plan_benefits.sql'
           )
           $missing = @($required | Where-Object { -not (Test-Path -LiteralPath $_) })
-          if ($missing.Count -gt 0) { throw ('Faltan archivos de SIDE 3.1.1: ' + ($missing -join ', ')) }
+          if ($missing.Count -gt 0) { throw ('Faltan archivos de SIDE 3.1.2: ' + ($missing -join ', ')) }
           $main = Get-Content 'src/main.tsx' -Raw
           $license = Get-Content 'src/modules/LicenseCenter.tsx' -Raw
           $admin = Get-Content 'src/modules/SuperAdminDashboard.tsx' -Raw
           $trialSql = Get-Content 'supabase/migrations/202612090002_side_3_1_1_trial_commercial_licenses.sql' -Raw
-          if (-not $main.Contains('side_31_get_license_entitlements') -or -not $license.Contains('side_31_create_license_request') -or -not $admin.Contains('side_31_create_superadmin_grant') -or -not $trialSql.Contains("'ea19c009-26b8-401c-99e8-6b48ad123c64'")) {
-            throw 'No se encontraron las integraciones esperadas de SIDE 3.1.0/3.1.1.'
+          $benefitsSql = Get-Content 'supabase/migrations/202612100001_side_3_1_2_license_plan_benefits.sql' -Raw
+          if (-not $main.Contains('side_31_get_license_entitlements') -or -not $license.Contains('side_31_create_license_request') -or -not $admin.Contains('side_31_create_superadmin_grant') -or -not $trialSql.Contains("'ea19c009-26b8-401c-99e8-6b48ad123c64'") -or -not $benefitsSql.Contains("WHERE tier_code = 'multinational'")) {
+            throw 'No se encontraron las integraciones esperadas de SIDE 3.1.0/3.1.2.'
           }
-          Write-Host 'Código fuente y versión 3.1.1 validados.'
+          Write-Host 'Código fuente y versión 3.1.2 validados.'
           Write-Host "Archivos TS/TSX: $(@(Get-ChildItem 'src' -Recurse -File | Where-Object { $_.Extension -in '.ts','.tsx' }).Count)"
 
       - name: Instalar dependencias
@@ -117,7 +119,7 @@ jobs:
           $installer = $files | Sort-Object Length -Descending | Select-Object -First 1
           $outputDir = Join-Path $env:GITHUB_WORKSPACE '_side-release'
           New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
-          $destination = Join-Path $outputDir 'SIDE-Setup-3.1.1.exe'
+          $destination = Join-Path $outputDir 'SIDE-Setup-3.1.2.exe'
           Copy-Item -LiteralPath $installer.FullName -Destination $destination -Force
           $hash = (Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash
           $signature = Get-AuthenticodeSignature -LiteralPath $destination
@@ -125,9 +127,9 @@ jobs:
             throw "Se esperaba una firma válida; estado encontrado: $($signature.Status)."
           }
           $report = @(
-            'SIDE 3.1.1 — INFORME DEL INSTALADOR',
+            'SIDE 3.1.2 — INFORME DEL INSTALADOR',
             "Fecha UTC: $([DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm:ss'))",
-            "Archivo: SIDE-Setup-3.1.1.exe",
+            "Archivo: SIDE-Setup-3.1.2.exe",
             "Bytes: $((Get-Item -LiteralPath $destination).Length)",
             "SHA-256: $hash",
             "Estado Authenticode: $($signature.Status)",
@@ -144,14 +146,14 @@ jobs:
           SIDE_SHA256: ${{ steps.installer.outputs.sha256 }}
         run: |
           Set-Location $env:GITHUB_WORKSPACE
-          $exe = Join-Path $env:GITHUB_WORKSPACE '_side-release/SIDE-Setup-3.1.1.exe'
+          $exe = Join-Path $env:GITHUB_WORKSPACE '_side-release/SIDE-Setup-3.1.2.exe'
           $report = Join-Path $env:GITHUB_WORKSPACE '_side-release/SIDE-VERIFICACION-INSTALADOR.txt'
           foreach ($file in @($exe, $report)) {
             if (-not (Test-Path -LiteralPath $file)) { throw "No existe el archivo que se publicará: $file" }
           }
-          $tag = "side-3.1.1-build-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          $tag = "side-3.1.2-build-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
           $notes = @"
-          Instalador de SIDE 3.1.1 para Windows.
+          Instalador de SIDE 3.1.2 para Windows.
 
           Esta publicación se marca como pre-lanzamiento para pruebas.
           El informe adjunto incluye tamaño, SHA-256 y estado de firma.
@@ -159,9 +161,9 @@ jobs:
           SHA-256: $env:SIDE_SHA256
           Ejecución: $env:GITHUB_RUN_ID
           "@
-          gh release create $tag $exe $report --repo $env:GH_REPO --title "SIDE 3.1.1 para Windows ($env:GITHUB_RUN_NUMBER)" --notes $notes --target $env:GITHUB_SHA --prerelease
+          gh release create $tag $exe $report --repo $env:GH_REPO --title "SIDE 3.1.2 para Windows ($env:GITHUB_RUN_NUMBER)" --notes $notes --target $env:GITHUB_SHA --prerelease
           if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear la GitHub Release o cargar sus archivos.' }
           $url = gh release view $tag --repo $env:GH_REPO --json url --jq .url
           if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($url)) { throw 'No se pudo verificar la URL de la Release.' }
-          "### SIDE 3.1.1 publicado`n`nRelease: $url`n`nSHA-256: $env:SIDE_SHA256" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          "### SIDE 3.1.2 publicado`n`nRelease: $url`n`nSHA-256: $env:SIDE_SHA256" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           Write-Host "Release publicada: $url"
