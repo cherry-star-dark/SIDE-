@@ -1,0 +1,190 @@
+name: SIDE 3.1.2 | Descomprimir ZIP, actualizar raíz y publicar instalador
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SIDE_3_1_2_CODIGO_COMPLETO_RAIZ.zip'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: side-3-1-2-unpack-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  unpack-build-release:
+    if: github.ref_type == 'branch'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Descomprimir el ZIP dentro de la raíz del repositorio
+        id: unpack
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = $env:GITHUB_WORKSPACE
+          $archive = Join-Path $root 'SIDE_3_1_2_CODIGO_COMPLETO_RAIZ.zip'
+          if (-not (Test-Path -LiteralPath $archive -PathType Leaf)) {
+            throw "No se encontró '$archive'. Sube SIDE_3_1_2_CODIGO_COMPLETO_RAIZ.zip directamente a la raíz del repositorio."
+          }
+
+          $staging = Join-Path $env:RUNNER_TEMP 'SIDE_3_1_2_UNPACKED'
+          if (Test-Path -LiteralPath $staging) {
+            Remove-Item -LiteralPath $staging -Recurse -Force
+          }
+          New-Item -ItemType Directory -Path $staging -Force | Out-Null
+          Expand-Archive -LiteralPath $archive -DestinationPath $staging -Force
+
+          if (-not (Test-Path -LiteralPath (Join-Path $staging 'package.json') -PathType Leaf)) {
+            $found = Get-ChildItem -LiteralPath $staging -Filter 'package.json' -File -Recurse | Select-Object -First 1
+            if ($null -eq $found) {
+              throw 'El ZIP no contiene package.json. No se modificó la raíz del repositorio.'
+            }
+            throw "El ZIP contiene una carpeta anidada ('$($found.DirectoryName)'). Se requiere que package.json esté directamente en la raíz del ZIP."
+          }
+
+          # Copia también archivos y carpetas ocultos como .github y .gitignore.
+          # Robocopy /E combina el contenido del ZIP con la raíz sin tocar .git.
+          & robocopy $staging $root /E /R:2 /W:2 /NFL /NDL /NJH /NJS /NP /XD (Join-Path $root '.git')
+          $robocopyExit = $LASTEXITCODE
+          if ($robocopyExit -ge 8) {
+            throw "Falló la extracción/copia a la raíz. Código Robocopy: $robocopyExit."
+          }
+
+          $package = Get-Content (Join-Path $root 'package.json') -Raw | ConvertFrom-Json
+          $lock = Get-Content (Join-Path $root 'package-lock.json') -Raw | ConvertFrom-Json -AsHashtable
+          if ([string]$package.version -ne '3.1.2' -or [string]$lock.version -ne '3.1.2' -or [string]$lock.packages[''].version -ne '3.1.2') {
+            throw "Después de descomprimir, las versiones no coinciden: package.json=$($package.version); package-lock=$($lock.version); raíz-lock=$($lock.packages[''].version)."
+          }
+
+          $required = @(
+            'src/lib/supabase-config.json',
+            'src/modules/LicenseCenter.tsx',
+            'src/modules/SuperAdminDashboard.tsx',
+            'supabase/migrations/202612090001_side_3_1_0_business_tiers.sql',
+            'supabase/migrations/202612090002_side_3_1_1_trial_commercial_licenses.sql',
+            'supabase/migrations/202612100001_side_3_1_2_license_plan_benefits.sql'
+          )
+          $missing = @($required | Where-Object { -not (Test-Path -LiteralPath (Join-Path $root $_)) })
+          if ($missing.Count -gt 0) {
+            throw ('Faltan archivos después de descomprimir: ' + ($missing -join ', '))
+          }
+
+          Write-Host 'ZIP extraído correctamente en la raíz.'
+          Write-Host "package.json: $($package.version)"
+          Write-Host "package-lock.json: $($lock.version)"
+          Write-Host "raíz del lock: $($lock.packages[''].version)"
+
+      - name: Guardar el código descomprimido en el repositorio
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-Location $env:GITHUB_WORKSPACE
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git diff --cached --quiet
+          $diffExit = $LASTEXITCODE
+          if ($diffExit -eq 1) {
+            git commit -m 'Actualizar SIDE a 3.1.2 desde el ZIP'
+            if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear el commit con el código descomprimido.' }
+            git push origin "HEAD:$env:GITHUB_REF_NAME"
+            if ($LASTEXITCODE -ne 0) { throw 'No se pudo guardar el código descomprimido en la rama del repositorio.' }
+            Write-Host 'Código SIDE 3.1.2 guardado en la raíz del repositorio.'
+          } elseif ($diffExit -eq 0) {
+            Write-Host 'La raíz ya contiene exactamente los archivos del ZIP; no se necesita un commit adicional.'
+          } else {
+            throw "git diff --cached terminó con código $diffExit."
+          }
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Validar versión y dependencias
+        run: |
+          Set-Location $env:GITHUB_WORKSPACE
+          $package = Get-Content 'package.json' -Raw | ConvertFrom-Json
+          $lock = Get-Content 'package-lock.json' -Raw | ConvertFrom-Json -AsHashtable
+          if ([string]$package.version -ne '3.1.2' -or [string]$lock.version -ne '3.1.2' -or [string]$lock.packages[''].version -ne '3.1.2') {
+            throw 'El proyecto en la raíz no está en versión 3.1.2.'
+          }
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'Falló npm ci.' }
+
+      - name: Compilar aplicación web
+        run: |
+          Set-Location $env:GITHUB_WORKSPACE
+          npm run build
+          if ($LASTEXITCODE -ne 0) { throw 'Falló npm run build.' }
+          if (-not (Test-Path -LiteralPath 'dist/index.html')) { throw 'Vite no generó dist/index.html.' }
+
+      - name: Generar instalador Windows
+        run: |
+          Set-Location $env:GITHUB_WORKSPACE
+          npm run desktop:build -- --publish never
+          if ($LASTEXITCODE -ne 0) { throw 'Falló la generación del instalador Windows.' }
+
+      - name: Verificar instalador y generar SHA-256
+        id: installer
+        run: |
+          Set-Location $env:GITHUB_WORKSPACE
+          $installers = @(Get-ChildItem -LiteralPath 'release' -Filter '*.exe' -File | Where-Object { $_.Name -notmatch 'uninstaller' })
+          if ($installers.Count -eq 0) { throw 'No se encontró ningún instalador .exe en release/.' }
+          $installer = $installers | Sort-Object Length -Descending | Select-Object -First 1
+          $outDir = Join-Path $env:GITHUB_WORKSPACE '_side-release'
+          New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+          $finalExe = Join-Path $outDir 'SIDE-Setup-3.1.2.exe'
+          Copy-Item -LiteralPath $installer.FullName -Destination $finalExe -Force
+          $hash = (Get-FileHash -LiteralPath $finalExe -Algorithm SHA256).Hash
+          $signature = Get-AuthenticodeSignature -LiteralPath $finalExe
+          @(
+            'SIDE 3.1.2 - INFORME DEL INSTALADOR',
+            "Commit fuente: $((git rev-parse HEAD).Trim())",
+            "Fecha UTC: $([DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm:ss'))",
+            "Archivo: SIDE-Setup-3.1.2.exe",
+            "Bytes: $((Get-Item -LiteralPath $finalExe).Length)",
+            "SHA-256: $hash",
+            "Estado Authenticode: $($signature.Status)"
+          ) | Set-Content -LiteralPath (Join-Path $outDir 'SIDE-VERIFICACION-INSTALADOR.txt') -Encoding UTF8
+          "sha256=$hash" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Instalador generado. SHA-256: $hash"
+
+      - name: Publicar instalador en GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SIDE_SHA256: ${{ steps.installer.outputs.sha256 }}
+        run: |
+          Set-Location $env:GITHUB_WORKSPACE
+          $exe = Join-Path $env:GITHUB_WORKSPACE '_side-release/SIDE-Setup-3.1.2.exe'
+          $report = Join-Path $env:GITHUB_WORKSPACE '_side-release/SIDE-VERIFICACION-INSTALADOR.txt'
+          $tag = "side-3.1.2-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          $targetCommit = (git rev-parse HEAD).Trim()
+          $notes = @"
+          SIDE 3.1.2 para Windows.
+
+          El código fuente se extrajo automáticamente desde SIDE_3_1_2_CODIGO_COMPLETO_RAIZ.zip y se guardó en la raíz del repositorio.
+          El informe adjunto contiene el tamaño, SHA-256 y estado de firma del instalador.
+
+          SHA-256: $env:SIDE_SHA256
+          Commit: $targetCommit
+          "@
+          gh release create $tag $exe $report --repo $env:GH_REPO --title "SIDE 3.1.2 para Windows (ejecución $env:GITHUB_RUN_NUMBER)" --notes $notes --target $targetCommit --prerelease
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear la GitHub Release o cargar sus archivos.' }
+          $releaseUrl = gh release view $tag --repo $env:GH_REPO --json url --jq .url
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($releaseUrl)) { throw 'No se pudo verificar la URL de la Release.' }
+          "### SIDE 3.1.2 publicado`n`nRelease: $releaseUrl`n`nSHA-256: $env:SIDE_SHA256" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          Write-Host "Release publicada: $releaseUrl"
