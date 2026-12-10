@@ -36,7 +36,7 @@ import ApprovalsCenter284 from './modules/ApprovalsCenter284';
 import WorkTracking284 from './modules/WorkTracking284';
 import StrategicCenter290 from './modules/StrategicCenter290';
 import EnterpriseSuite300, { ExternalPortalWelcome300 } from './modules/EnterpriseSuite300';
-import BusinessGrowthSuite400 from './modules/BusinessGrowthSuite400';
+import BusinessGrowthSuite410 from './modules/BusinessGrowthSuite410';
 import './modules/enterprise-suite-300.css';
 import './side-2-9.css';
 import './side-2-9-1.css';
@@ -426,7 +426,7 @@ function App(){
  {activeSection==='businessDashboard'&&selected!==null&&<BusinessDashboard284 companyId={selected} companyName={companies.find(company=>company.id===selected)?.name||'Empresa'} currency={companies.find(company=>company.id===selected)?.currency||'MXN'} onBack={()=>navigateToSection('companies')}/> }
  {activeSection==='approvals'&&selected!==null&&<ApprovalsCenter284 companyId={selected} companyName={companies.find(company=>company.id===selected)?.name||'Empresa'} currency={companies.find(company=>company.id===selected)?.currency||'MXN'}/> }
  {activeSection==='tracking'&&selected!==null&&<WorkTracking284 companyId={selected} companyName={companies.find(company=>company.id===selected)?.name||'Empresa'}/> }
- {activeSection==='growth'&&selected!==null&&<BusinessGrowthSuite400 companyId={selected} companyName={companies.find(company=>company.id===selected)?.name||'Empresa'} currency={companies.find(company=>company.id===selected)?.currency||'MXN'} tierCode={typeof licenseAccess?.tier_code==='string'?licenseAccess.tier_code:null} featureMatrix={licenseAccess?.feature_matrix||null}/> }
+ {activeSection==='growth'&&selected!==null&&<BusinessGrowthSuite410 companyId={selected} companyName={companies.find(company=>company.id===selected)?.name||'Empresa'} currency={companies.find(company=>company.id===selected)?.currency||'MXN'} tierCode={typeof licenseAccess?.tier_code==='string'?licenseAccess.tier_code:null} featureMatrix={licenseAccess?.feature_matrix||null}/> }
  {activeSection==='enterprise300'&&selected!==null&&<EnterpriseSuite300 companyId={selected} companyName={companies.find(company=>company.id===selected)?.name||'Empresa'} currency={companies.find(company=>company.id===selected)?.currency||'MXN'}/>}
  {activeSection==='strategic'&&selected!==null&&<StrategicCenter290 companyId={selected} companyName={companies.find(company=>company.id===selected)?.name||'Empresa'} currency={companies.find(company=>company.id===selected)?.currency||'MXN'}/> }
  {activeSection==='departments'&&selected!==null&&<DepartmentCenter27 companyId={selected} companyName={companies.find(company=>company.id===selected)?.name||'Empresa'}/>}

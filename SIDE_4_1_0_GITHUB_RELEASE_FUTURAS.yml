@@ -1,0 +1,74 @@
+name: SIDE 4.1.0 | recompilar desde la raíz y publicar Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: side-4-1-0-release-only-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-windows:
+    if: github.ref_type == 'branch'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Descargar código SIDE 4.1.0
+        uses: actions/checkout@v4
+
+      - name: Validar versión y archivos
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $package = Get-Content package.json -Raw | ConvertFrom-Json
+          $lock = Get-Content package-lock.json -Raw | ConvertFrom-Json -AsHashtable
+          if ([string]$package.version -ne '4.1.0' -or [string]$lock.version -ne '4.1.0' -or [string]$lock.packages[''].version -ne '4.1.0') { throw 'La raíz del repositorio no contiene SIDE 4.1.0.' }
+          foreach ($file in @('src/modules/BusinessGrowthSuite410.tsx','SIDE_4_1_0_MIGRACION_SUPABASE.sql','supabase/migrations/202612100003_side_4_1_0_operational_completion.sql')) { if (-not (Test-Path $file)) { throw "Falta $file" } }
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Instalar dependencias
+        run: |
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'Falló npm ci.' }
+
+      - name: Compilar aplicación
+        run: |
+          npm run build
+          if ($LASTEXITCODE -ne 0) { throw 'Falló npm run build.' }
+          if (-not (Test-Path 'dist/index.html')) { throw 'No se generó dist/index.html.' }
+
+      - name: Generar instalador Windows
+        run: |
+          npm run desktop:build -- --publish never
+          if ($LASTEXITCODE -ne 0) { throw 'Falló la generación del instalador.' }
+
+      - name: Verificar instalador
+        id: installer
+        run: |
+          $file = Get-ChildItem release -Filter '*.exe' -File | Where-Object { $_.Name -notmatch 'uninstaller' } | Sort-Object Length -Descending | Select-Object -First 1
+          if ($null -eq $file) { throw 'No se encontró el instalador .exe.' }
+          New-Item -ItemType Directory -Force -Path _side-release | Out-Null
+          Copy-Item $file.FullName '_side-release/SIDE-Setup-4.1.0.exe' -Force
+          $hash = (Get-FileHash '_side-release/SIDE-Setup-4.1.0.exe' -Algorithm SHA256).Hash
+          @('SIDE 4.1.0 — INFORME DEL INSTALADOR',"Commit: $env:GITHUB_SHA", "Bytes: $((Get-Item '_side-release/SIDE-Setup-4.1.0.exe').Length)","SHA-256: $hash",'Firma Authenticode: no verificada por este flujo.') | Set-Content '_side-release/SIDE-VERIFICACION-INSTALADOR.txt' -Encoding UTF8
+          "sha256=$hash" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Publicar Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SIDE_SHA256: ${{ steps.installer.outputs.sha256 }}
+        run: |
+          $tag = "side-4.1.0-build-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          gh release create $tag '_side-release/SIDE-Setup-4.1.0.exe' '_side-release/SIDE-VERIFICACION-INSTALADOR.txt' --repo $env:GH_REPO --title "SIDE 4.1.0 ($env:GITHUB_RUN_NUMBER)" --notes "SIDE 4.1.0 para Windows. SHA-256: $env:SIDE_SHA256. Requiere migración Supabase 4.1.0 posterior a 4.0.0." --target $env:GITHUB_SHA --prerelease
+          if ($LASTEXITCODE -ne 0) { throw 'Falló la publicación en GitHub Releases.' }

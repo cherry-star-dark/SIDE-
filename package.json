@@ -1,9 +1,9 @@
 {
   "name": "side-enterprise-platform",
   "productName": "SIDE",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "private": true,
-  "description": "SIDE 4.0.0: gestión empresarial, simulaciones, marketing, CRM y optimización de recursos.",
+  "description": "SIDE 4.1.0: gestión empresarial integrada, marketing, CRM, simulación, automatización, capacitación e inteligencia.",
   "type": "module",
   "main": "desktop/main.cjs",
   "scripts": {
