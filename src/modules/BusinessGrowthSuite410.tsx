@@ -87,6 +87,12 @@ const recordTypeByFeature: Record<FeatureKey, string> = {
 const statusLabel: Record<string, string> = { draft: 'Borrador', active: 'Activo', planned: 'Planeado', in_progress: 'En curso', completed: 'Completado', paused: 'Pausado', archived: 'Archivado' };
 const money = (value: unknown, currency: string) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: currency || 'MXN', maximumFractionDigits: 0 }).format(Number(value) || 0);
 
+// Las pestañas de resumen, rendimiento, auditoría e integraciones no representan
+// módulos con cuotas de registros. Esta guarda estrecha el tipo antes de guardar.
+function isFeatureTab(tab: TabKey): tab is FeatureKey {
+  return FEATURES.some(feature => feature.key === tab);
+}
+
 export default function BusinessGrowthSuite410({ companyId, companyName, currency, tierCode, featureMatrix }: Props) {
   const [liveLicense, setLiveLicense] = useState<{ tier_code?: string; feature_matrix?: Props['featureMatrix'] } | null>(null);
   const effectiveTierCode = liveLicense?.tier_code || tierCode || 'small';
@@ -232,7 +238,9 @@ export default function BusinessGrowthSuite410({ companyId, companyName, currenc
 
   async function saveRecord(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (activeTab === 'overview') return;
+    // Solo las ocho pestañas funcionales admiten registros y cuotas.
+    // overview/performance/audit/integrations son vistas, no FeatureKey.
+    if (!isFeatureTab(activeTab)) return;
     setSaving(true); setError(''); setNotice('');
     try {
       if (!organizationId) throw new Error('No se pudo identificar la organización activa.');

@@ -44,3 +44,8 @@ Capacidades reservadas: ROI, cotizaciones, pipeline CRM, ejecución de automatiz
 Requiere SIDE 4.0.0 y las migraciones 3.0.0–3.1.2. La migración 4.1.0 agrega auditoría, catálogo de integraciones, resultados/llaves de evaluaciones y ejecuciones de reglas; amplía la matriz de capacidades y actualiza `side_31_get_license_entitlements` para enviar `feature_matrix` al cliente.
 
 No cambia precios, periodos, folios, tokens ni estados históricos de suscripción.
+
+### Corrección de compilación 4.1.0 (FeatureKey)
+- Se añadió un type guard `isFeatureTab` para diferenciar los ocho módulos con cuotas de las vistas generales, rendimiento, auditoría e integraciones.
+- `saveRecord` ahora se detiene para pestañas que no representan módulos registrables, evitando pasar claves de vista (`audit`, `performance`, `integrations`, `overview`) a las funciones que requieren `FeatureKey`.
+- No modifica datos, licencias, precios ni la migración de Supabase.
